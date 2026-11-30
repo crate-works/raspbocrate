@@ -1,7 +1,7 @@
 # NOTE: We build our own image becasue the official ones don't work on the Raspberry Pi 4
 FROM ubuntu:24.04
 
-ARG OPENSEARCH_VERSION=3.5.0
+ARG OPENSEARCH_VERSION=3.10.1
 ARG TARGETARCH
 
 RUN apt-get update && \
