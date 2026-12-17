@@ -3,7 +3,10 @@
   // Exclude files tagged with @lintignore from analysis
   "tags": ["-lintignore"],
   "workspaces": {
-    ".": {},
+    ".": {
+      // The semantic-release plugins load the preset from their own dependencies
+      "ignoreDependencies": ["conventional-changelog-conventionalcommits"]
+    },
     "packages/raspbocrate": {
       // shadcn/ui components export their full API, used or not
       "ignoreIssues": { "src/components/ui/**": ["exports"] },
