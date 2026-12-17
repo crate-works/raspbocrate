@@ -8,7 +8,6 @@
       "ignoreDependencies": ["conventional-changelog-conventionalcommits"]
     },
     "packages/raspbocrate": {
-      // shadcn/ui components export their full API, used or not
       "ignoreIssues": { "src/components/ui/**": ["exports"] },
       "ignoreDependencies": [
         // Needed for the models
