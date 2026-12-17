@@ -55,12 +55,6 @@ A Raspberry Pi-based system for managing RO-Crate catalogues in remote locations
 
 See [image-builder/README.md](image-builder/README.md) for instructions.
 
-### Running Tests
-
-```bash
-pnpm test
-```
-
 ### Code Style
 
 This project uses Biome for linting and formatting:
