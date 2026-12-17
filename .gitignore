@@ -1,3 +1,6 @@
 node_modules
 .env
 .version
+
+# Agent skills installed by pnpm
+.claude/skills/
