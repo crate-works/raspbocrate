@@ -92,16 +92,9 @@ Both packages use Prisma with the MariaDB adapter. Each package reads its enviro
 - The raspbocrate dev server serves at `localhost:3000/admin/` (Vite `base: '/admin/'`)
 - The Pi image-builder docker-compose uses an nginx reverse proxy: `/` → ONI-UI, `/admin` → raspbocrate, `/admin/containers` → Dozzle
 
-## Agent skills
+## How we work
 
-### Issue tracker
-
-Issues live as GitHub issues in `crate-works/raspbocrate`, managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context — one `CONTEXT.md` and one `docs/adr/` at the repo root (neither exists yet; created lazily by `/grill-with-docs`). See `docs/agents/domain.md`.
+- Sign-off: Spot check. John chose it: a Pi is set up once and left in the field, and nobody upgrades their images yet.
+- Breaking changes: fine. Nobody upgrades their images yet, and the data stays on the USB drive, so the database is only an index.
+- Issues: GitHub.
+- A `maybe-later` issue has a comment saying what it's waiting for.
