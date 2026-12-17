@@ -2,6 +2,8 @@ update:
   githubActions: true
 
 autoDedupe: true
+# Lefthook's postinstall installs the git hooks. With the cache, pnpm skips it in every clone after the first.
+sideEffectsCache: false
 saveTypes: true
 
 lockfile:
@@ -12,6 +14,8 @@ packages:
   - website
 
 allowBuilds:
+  # Installs the git hooks.
+  lefthook: true
   # Downloads the Prisma schema engine binary used by migrate/db push.
   "@prisma/engines": true
   # Downloads its platform binary; Vite and Astro bundle with it.
