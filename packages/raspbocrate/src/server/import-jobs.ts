@@ -26,8 +26,7 @@ type ImportJobState = {
 };
 
 export type GetImportStatusResult =
-  | ImportJobState
-  | { jobId: string; phase: 'lost' };
+  ImportJobState | { jobId: string; phase: 'lost' };
 
 export const isTerminalPhase = (phase: ImportJobPhase): boolean =>
   phase === 'done' || phase === 'failed' || phase === 'lost';

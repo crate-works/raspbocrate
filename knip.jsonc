@@ -3,11 +3,13 @@
   // Exclude files tagged with @lintignore from analysis
   "tags": ["-lintignore"],
   "workspaces": {
-    ".": {},
+    ".": {
+      // The semantic-release plugins load the preset from their own dependencies
+      "ignoreDependencies": ["conventional-changelog-conventionalcommits"]
+    },
     "packages/raspbocrate": {
+      "ignoreIssues": { "src/components/ui/**": ["exports"] },
       "ignoreDependencies": [
-        // Imported only by Prisma's generated client (which has @ts-nocheck and is invisible to knip)
-        "@prisma/client",
         // Needed for the models
         "arocapi"
       ]
