@@ -114,16 +114,23 @@ import Layout from '../layouts/Layout.astro';
         <ol>
           <li>Insert the SD card into your Raspberry Pi</li>
           <li>Connect the power supply</li>
-          <li>Connect to the <code>raspbocrate-XXX</code> Wi-Fi access point (no credentials required), or connect the Pi to your local network via Ethernet (DHCP must be available)</li>
+          <li>Connect to the <code>raspbocrate-XXXX</code> Wi-Fi access point (no credentials required), or connect the Pi to your local network via Ethernet (DHCP must be available)</li>
           <li>Wait for the red power light to flash. Once every service has started, it blinks once a second for two minutes, then goes back to normal. If you missed it, or it's taking a long time, try the address in Step 4. If that doesn't open and the light never flashed, see <a href="#services-not-starting">Services not starting</a></li>
         </ol>
 
         <h2>Step 4: Access the admin interface</h2>
-        <p>Once the Pi has booted, access the admin interface in your web browser:</p>
+        <p>
+          When you join the <code>raspbocrate-XXXX</code> Wi-Fi, your phone or laptop opens a sign-in
+          window by itself, with buttons for the catalogue and the admin interface. That window is a
+          limited browser that can't download files and may not play audio, so for those, open
+          <code>http://192.168.4.1</code> in your usual browser.
+        </p>
+        <p>In your usual browser, on the Pi's Wi-Fi, access the admin interface at:</p>
+        <pre><code>http://192.168.4.1/admin</code></pre>
+        <p>Over Ethernet, use:</p>
         <pre><code>http://raspbocrate.local/admin</code></pre>
         <p>
-          Type the address in full, including <code>http://</code>. If you're connected to the
-          Pi's Wi-Fi hotspot, <code>http://192.168.4.1/admin</code> works too. On Ethernet, if
+          Type the address in full, including <code>http://</code>. On Ethernet, if
           <code>raspbocrate.local</code> doesn't resolve, find the Pi's IP address from your
           router and use that instead.
         </p>
@@ -170,7 +177,7 @@ import Layout from '../layouts/Layout.astro';
         <h2 id="troubleshooting">Troubleshooting</h2>
 
         <h3 id="cant-open-the-catalogue">Can't open the catalogue on a phone or laptop</h3>
-        <p>If you've joined the <code>raspbocrate-XXX</code> hotspot but the page won't open:</p>
+        <p>If you've joined the <code>raspbocrate-XXXX</code> hotspot but the page won't open:</p>
         <ul>
           <li><strong>Give Chrome local network access.</strong> Without it, Chrome shows
             <code>ERR_LOCAL_NETWORK_PERMISSION_MISSING</code> or

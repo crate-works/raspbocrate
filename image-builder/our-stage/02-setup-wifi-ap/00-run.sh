@@ -6,6 +6,9 @@ install -m 644 files/hostapd.conf "${ROOTFS_DIR}/etc/hostapd/hostapd.conf"
 # Install dnsmasq configuration
 install -m 644 files/dnsmasq-ap.conf "${ROOTFS_DIR}/etc/dnsmasq.d/raspbocrate-ap.conf"
 
+# Keep the Pi's own DNS off dnsmasq, which answers every name with the hotspot address
+grep -q '^DNSMASQ_EXCEPT="lo"' "${ROOTFS_DIR}/etc/default/dnsmasq" || echo 'DNSMASQ_EXCEPT="lo"' >> "${ROOTFS_DIR}/etc/default/dnsmasq"
+
 # Tell NetworkManager to ignore wlan0
 install -d "${ROOTFS_DIR}/etc/NetworkManager/conf.d"
 install -m 644 files/NetworkManager-wlan0.conf "${ROOTFS_DIR}/etc/NetworkManager/conf.d/99-raspbocrate-ap.conf"

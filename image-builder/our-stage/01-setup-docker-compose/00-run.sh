@@ -11,6 +11,7 @@ install -m 644 files/docker-compose.yml "${ROOTFS_DIR}/opt/raspbocrate/docker-co
 install -m 644 files/nginx.conf "${ROOTFS_DIR}/opt/raspbocrate/nginx.conf"
 install -m 644 files/oni-ui.json "${ROOTFS_DIR}/opt/raspbocrate/oni-ui.json"
 install -m 644 files/logo.png "${ROOTFS_DIR}/opt/raspbocrate/logo.png"
+install -m 644 files/welcome.html "${ROOTFS_DIR}/opt/raspbocrate/welcome.html"
 install -m 644 files/raspbocrate.service "${ROOTFS_DIR}/etc/systemd/system/raspbocrate.service"
 
 # Enable the service

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome to RaspboCrate</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: #1f2937;
+        background: #f9fafb;
+        text-align: center;
+      }
+      main {
+        max-width: 28rem;
+        margin: 0 auto;
+      }
+      img {
+        max-width: 10rem;
+        max-height: 6rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .button {
+        display: block;
+        padding: 0.9rem 1rem;
+        margin: 0 0 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #fff;
+        background: #dc2626;
+      }
+      .button.secondary {
+        color: #dc2626;
+        background: #fff;
+        border: 2px solid #dc2626;
+      }
+      p {
+        line-height: 1.5;
+      }
+      .address {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        font-family: ui-monospace, monospace;
+        font-size: 1.1rem;
+        background: #e5e7eb;
+        border-radius: 0.25rem;
+        user-select: all;
+        -webkit-user-select: all;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/logo.png" alt="">
+      <h1>Welcome to RaspboCrate</h1>
+      <a class="button" href="http://192.168.4.1/">Browse the catalogue</a>
+      <a class="button secondary" href="http://192.168.4.1/admin/">Admin</a>
+      <p>
+        For downloads and audio, open this address in your usual browser:
+      </p>
+      <p><span class="address">http://192.168.4.1</span></p>
+    </main>
+  </body>
+</html>
