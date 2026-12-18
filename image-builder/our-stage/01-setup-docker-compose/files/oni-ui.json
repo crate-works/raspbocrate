@@ -1,26 +1,26 @@
 {
   "ui": {
-    "title": "Rasbocrate",
-    "shortTitle": "RasbocratePARADISEC",
+    "title": "RaspboCrate",
+    "shortTitle": "RaspboCrate",
     "logoFilename": "/logo.png",
     "navHeight": "90px",
     "showEllipsis": false,
     "home": {
       "enabled": true,
       "hero": {
-        "title": "Welcome to Rasbocrate",
-        "subtitle": "Your trusted tool for managing catalogs in the field"
+        "title": "Welcome to RaspboCrate",
+        "subtitle": "Browse and search an archive's catalogue, no internet needed"
       },
-      "content": "<div class='text-left text-gray-700'><div><h3 class='text-lg font-semibold mb-2'>TODO</h3><p>TODO</p></div>"
+      "content": "<div class='text-left text-gray-700'><p class='mb-2'>This device holds a copy of a language archive's catalogue.</p><p>Use Search to find recordings by language, place or person, or browse Collections and Items.</p></div>"
     },
     "help": {
-      "aboutText": "RASBOCRATE",
+      "aboutText": "RaspboCrate serves a copy of an archive's catalogue from a Raspberry Pi, so you can use it without an internet connection.",
       "citationText": ""
     },
     "footer": {
-      "copyright": "© 2025",
+      "copyright": "©",
       "link": {
-        "href": "https://TBA",
+        "href": "https://paradisec.org.au",
         "text": "PARADISEC"
       }
     },

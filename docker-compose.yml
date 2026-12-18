@@ -32,8 +32,8 @@ services:
     ports:
       - "127.0.0.1:80:80"
     volumes:
-      - ./docker/oni-ui.json:/configuration.json
-      - ./docker/logo.png:/usr/share/nginx/html/logo.png
+      - ./image-builder/our-stage/01-setup-docker-compose/files/oni-ui.json:/configuration.json
+      - ./image-builder/our-stage/01-setup-docker-compose/files/logo.png:/usr/share/nginx/html/logo.png
       - ./docker/oni-api.conf:/etc/nginx/oni.d/api.conf
     extra_hosts:
       - host.docker.internal:host-gateway
