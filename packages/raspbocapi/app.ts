@@ -79,6 +79,7 @@ const metadata: MetadataSource = async (entity, context) =>
   (await media.metadata(entity, context)) ?? generatedCrate(entity, context);
 
 await fastify.register(arocapi, {
+  prefix: '/api',
   prisma,
   search: createSearch(prisma),
   storage: { metadata, content: media.content },

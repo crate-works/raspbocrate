@@ -34,7 +34,6 @@ services:
     volumes:
       - ./docker/oni-ui.json:/configuration.json
       - ./docker/logo.png:/usr/share/nginx/html/logo.png
-      - ./docker/oni-api-upstream.conf:/etc/nginx/conf.d/raspbocapi.conf
       - ./docker/oni-api.conf:/etc/nginx/oni.d/api.conf
     extra_hosts:
       - host.docker.internal:host-gateway
