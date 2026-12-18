@@ -64,7 +64,6 @@
           "@id",
           "identifier.identifier",
           "dateCreated",
-          "contentLocation",
           "collector",
           "inLanguage",
           "ldac:subjectLanguage",
@@ -88,7 +87,6 @@
           "datePublished",
           "@id",
           "identifier.identifier",
-          "contentLocation",
           "collector",
           "speaker",
           "singer",
@@ -115,7 +113,7 @@
     "takedown": "mailto:admin@paradisec.org.au?subject=Content%20Removal%20Request&body=Hi%20Admins%2C%0A%0AURL%3A%20{url}%0A%0AReason%3A%20%3CWhy%20do%20you%20think%20this%20should%20be%20removed%3F%3E%0A%0A",
     "citeData": {
       "help": {
-        "text": "See this <span style=\"display: inline-flex; align-items: center;\"><a class=\"el-link el-link--primary\" target=\"_blank\" href=\"https://www.ldaca.edu.au/resources/user-guides/portal/cite-data/\">help</a></span> page for more detail."
+        "text": ""
       }
     },
     "metadataMapping": {
