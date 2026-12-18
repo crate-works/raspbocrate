@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MOUNT_SCRIPT="$SCRIPT_DIR/../our-stage/03-setup-usb-automount/files/usb-mount.sh"
+
+docker run --rm -i --privileged \
+  -v "$MOUNT_SCRIPT:/usb-mount.sh:ro" \
+  debian:trixie-slim bash -s <<'EOF'
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get -qq update >/dev/null
+apt-get -qq install -y e2fsprogs dosfstools exfatprogs >/dev/null
+
+failures=0
+fail() {
+  echo "FAIL $fs: $*"
+  failures=$((failures + 1))
+}
+
+mkdir -p /tmp/write
+
+loop=""
+cleanup() {
+  umount -q /tmp/write /media/* 2>/dev/null || true
+  [[ -n "$loop" ]] && losetup -d "$loop" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+for fs in ext4 vfat exfat; do
+  image="/tmp/$fs.img"
+  truncate -s 64M "$image"
+  "mkfs.$fs" "$image" >/dev/null
+
+  loop=$(losetup -f --show "$image")
+  device=$(basename "$loop")
+
+  mount "$loop" /tmp/write
+  echo hello >/tmp/write/hello.txt
+  umount /tmp/write
+
+  if bash /usb-mount.sh mount "$device" >/dev/null; then
+    mount_point=$(cat "/run/usb-mount-$device")
+    options=$(findmnt -n -o OPTIONS "$mount_point")
+    missing=""
+    for option in ro nosuid nodev noexec nosymfollow; do
+      [[ ",$options," == *,$option,* ]] || missing="$missing $option"
+    done
+    if [[ -n "$missing" ]]; then
+      fail "mounted without$missing ($options)"
+    elif ! setpriv --reuid=1001 --regid=1001 --clear-groups cat "$mount_point/hello.txt" >/dev/null; then
+      fail "not readable by uid 1001"
+    else
+      echo "ok   $fs: mounted read-only at $mount_point"
+    fi
+    bash /usb-mount.sh unmount "$device" >/dev/null
+  else
+    fail "did not mount"
+  fi
+
+  losetup -d "$loop"
+  loop=""
+done
+
+exit "$failures"
+EOF
