@@ -4,6 +4,7 @@ import { isMediaType } from '@raspbocrate/search';
 import { createServerFn } from '@tanstack/react-start';
 import { ROCrate } from 'ro-crate';
 import { z } from 'zod';
+import { mediaFilePath } from '#/server/filePath.ts';
 import type {
   CrateEntity,
   CrateTreeNode,
@@ -240,12 +241,10 @@ const parseRoCrate = async (
             // It's a media file
             const partAtId = part['@id'] as string;
 
-            const filename =
-              part.filename || part.name || part['@id'].split('/').pop();
-            console.log('🪚 filename:', part['@id'], filename);
-            if (!filename) {
+            const filePath = mediaFilePath(cratePath, part);
+            if (!filePath) {
               console.error(
-                `Media entity ${partAtId} is missing filename or name property`,
+                `Media entity ${partAtId} has no filename or @id inside its crate`,
               );
               return;
             }
@@ -254,7 +253,7 @@ const parseRoCrate = async (
               id: partAtId,
               atId: partAtId,
               name: getEntityName(part),
-              path: path.join(cratePath, filename),
+              path: filePath,
               encodingFormat: part.encodingFormat,
               contentSize: part.contentSize,
             });

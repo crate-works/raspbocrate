@@ -8,6 +8,7 @@ import type {
   MediaFile,
   RoCrateInfo,
 } from '#/types/rocrate.ts';
+import { mediaFilePath } from './filePath.ts';
 import { storagePath } from './media';
 import { isRoCrateMetadataFile } from './rocrate';
 
@@ -68,13 +69,10 @@ const checkCrateFiles = async (
       if (!partId) return;
 
       const resolved = graphMap.get(partId) as
-        | { '@id': string; filename?: string; name?: string }
+        | { '@id': string; filename?: string }
         | undefined;
       if (resolved) {
-        const filePath =
-          resolved.filename ||
-          resolved.name ||
-          resolved['@id'].split('/').pop();
+        const filePath = mediaFilePath(driveCratePath, resolved);
         if (filePath) {
           hasPartFilePaths.add(filePath);
         }
@@ -91,9 +89,10 @@ const checkCrateFiles = async (
       if (entry.name.startsWith('.')) return;
       if (isRoCrateMetadataFile(entry.name)) return;
 
-      if (!hasPartFilePaths.has(entry.name)) {
+      const diskPath = path.join(driveCratePath, entry.name);
+      if (!hasPartFilePaths.has(diskPath)) {
         stats.errors.push(
-          `Unmatched file on disk: ${path.join(driveCratePath, entry.name)} is not referenced in hasPart`,
+          `Unmatched file on disk: ${diskPath} is not referenced in hasPart`,
         );
       }
     });
@@ -220,6 +219,7 @@ const fileRow = async (
   let fileSize: number;
   try {
     const fileStat = await stat(file.path);
+    if (!fileStat.isFile()) return null;
     fileSize = file.contentSize || fileStat.size;
   } catch {
     return null;
@@ -265,7 +265,7 @@ const fileRow = async (
     entity: entityData,
     file: {
       id: file.id,
-      filename: file.name,
+      filename: path.basename(file.path),
       mediaType,
       size: BigInt(fileSize),
       meta: {

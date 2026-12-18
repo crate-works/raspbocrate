@@ -12,7 +12,8 @@
     "lint:types": "tsc --noEmit",
     "db:generate": "dotenv-cli -e .env.local -- prisma generate",
     "db:seed": "dotenv-cli -e .env.local -- prisma db seed",
-    "db:studio": "dotenv-cli -e .env.local -- prisma studio"
+    "db:studio": "dotenv-cli -e .env.local -- prisma studio",
+    "test": "node --test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
