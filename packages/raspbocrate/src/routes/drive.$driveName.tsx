@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowLeft, HardDrive, Import, LoaderCircle } from 'lucide-react';
 import { CrateTreeList } from '#/components/CrateTree.tsx';
+import { Usb3Warning } from '#/components/Usb3Warning.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import {
   activeImportQueryOptions,
@@ -140,6 +141,8 @@ const DriveDetailContent = ({ drive }: DriveDetailContentProps) => {
           )}
         </Button>
       </div>
+
+      {drive.onUsb3Link && <Usb3Warning />}
 
       <ImportStatusCard
         startError={startMutation.error}
