@@ -31,6 +31,9 @@ const findType = (type: string | string[]): string => {
 
 type GraphEntry = Record<string, unknown>;
 
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : 'Unknown error occurred';
+
 const checkCrateFiles = async (
   driveCratePath: string,
   metadataFilename: string,
@@ -127,10 +130,8 @@ const checkCrateFiles = async (
       }
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
     stats.errors.push(
-      `Failed to read crate directory ${driveCratePath}: ${message}`,
+      `Failed to read crate directory ${driveCratePath}: ${errorMessage(error)}`,
     );
   }
 };
@@ -155,29 +156,26 @@ export const blankStats = (): ImportStats => ({
 
 type ImportProgress = {
   setCurrentItem?: (label: string) => void;
-  tickProcessed?: () => void;
+  tickProcessed?: (count: number) => void;
 };
 
-type Change = 'created' | 'updated';
+const FILE_CRATE_CONTEXT = [
+  'https://w3id.org/ro/crate/1.2-DRAFT/context',
+  { '@vocab': 'http://schema.org/' },
+  'http://purl.archive.org/language-data-commons/context.json',
+  {
+    Geometry: 'http://www.opengis.net/ont/geosparql#Geometry',
+    asWKT: 'http://www.opengis.net/ont/geosparql#asWKT',
+  },
+  'https://w3id.org/ldac/context',
+];
 
-const upsertEntity = async (
-  tx: Prisma.TransactionClient,
-  data: Prisma.EntityCreateInput,
-): Promise<Change> => {
-  const existing = await tx.entity.findUnique({
-    where: { id: data.id },
-    select: { id: true },
-  });
+const CRATE_TRANSACTION_TIMEOUT_MS = 30 * 60 * 1000;
 
-  if (existing) {
-    await tx.entity.update({ where: { id: data.id }, data });
-
-    return 'updated';
-  }
-
-  await tx.entity.create({ data });
-
-  return 'created';
+type Row = {
+  entity: Prisma.EntityCreateManyInput;
+  file?: Prisma.FileCreateManyInput;
+  doc: EntityDocument;
 };
 
 type SearchExtras = Omit<
@@ -186,7 +184,7 @@ type SearchExtras = Omit<
 >;
 
 const searchDocument = (
-  entity: Prisma.EntityCreateInput,
+  entity: Prisma.EntityCreateManyInput,
   extras: SearchExtras,
 ): EntityDocument => ({
   id: entity.id,
@@ -198,43 +196,40 @@ const searchDocument = (
   ...extras,
 });
 
-const processEntity = async (
+const entityRow = (
   entity: CrateEntity,
   metadataPath: string,
   rootCollectionId: string,
   parentId: string | null,
-  stats: ImportStats,
-  progress?: ImportProgress,
-): Promise<void> => {
-  progress?.setCurrentItem?.(`Entity: ${entity.name || entity.id}`);
-  const entityId = entity.id;
+): Row => {
+  const entityData: Prisma.EntityCreateManyInput = {
+    id: entity.id,
+    name: entity.name,
+    description: entity.description || '',
+    entityType: findType(entity.type),
+    memberOf: parentId,
+    rootCollection: rootCollectionId,
+    metadataLicenseId: 'foo',
+    contentLicenseId: 'bar',
+    meta: {
+      storagePath: metadataPath,
+    },
+  };
 
-  try {
-    const entityData: Prisma.EntityCreateInput = {
-      id: entityId,
-      name: entity.name,
-      description: entity.description || '',
-      entityType: findType(entity.type),
-      memberOf: parentId,
-      rootCollection: rootCollectionId,
-      metadataLicenseId: 'foo',
-      contentLicenseId: 'bar',
-      meta: {
-        storagePath: metadataPath,
-      },
-    };
+  const encodingFormats = [
+    ...new Set(
+      entity.mediaFiles
+        .map((f) => f.encodingFormat)
+        .filter((f): f is string => !!f),
+    ),
+  ];
 
-    const encodingFormats = [
-      ...new Set(
-        entity.mediaFiles
-          .map((f) => f.encodingFormat)
-          .filter((f): f is string => !!f),
-      ),
-    ];
+  const indexData = entity.indexData;
+  const originatedOn = indexData?.originatedOn;
 
-    const indexData = entity.indexData;
-    const originatedOn = indexData?.originatedOn;
-    const doc = searchDocument(entityData, {
+  return {
+    entity: entityData,
+    doc: searchDocument(entityData, {
       collector_name: indexData?.collectorName ?? [],
       countries: indexData?.countries ?? [],
       ...(originatedOn && { originatedOn }),
@@ -245,147 +240,192 @@ const processEntity = async (
       communicationMode: indexData?.communicationMode ?? [],
       type: indexData?.type ?? [],
       mediaType: encodingFormats,
-    });
-
-    const change = await prisma.$transaction(async (tx) => {
-      const result = await upsertEntity(tx, entityData);
-      await search.index([doc], { tx });
-
-      return result;
-    });
-    stats[change === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
-    stats.errors.push(`Entity ${entityId}: ${message}`);
-  } finally {
-    progress?.tickProcessed?.();
-  }
-
-  for (const file of entity.mediaFiles) {
-    await processFile(file, rootCollectionId, entityId, stats, progress);
-  }
-
-  for (const child of entity.children) {
-    await processEntity(
-      child,
-      metadataPath,
-      rootCollectionId,
-      entityId,
-      stats,
-      progress,
-    );
-  }
+    }),
+  };
 };
 
-const processFile = async (
+const fileRow = async (
   file: MediaFile,
   rootCollectionId: string,
   parentEntityId: string,
-  stats: ImportStats,
-  progress?: ImportProgress,
-): Promise<void> => {
-  progress?.setCurrentItem?.(`File: ${file.name || file.id}`);
+): Promise<Row | null> => {
+  let fileSize: number;
   try {
-    // Skip files that don't exist on disk
-    let fileSize: number;
-    try {
-      const fileStat = await stat(file.path);
-      fileSize = file.contentSize || fileStat.size;
-    } catch {
-      stats.filesSkipped++;
+    const fileStat = await stat(file.path);
+    fileSize = file.contentSize || fileStat.size;
+  } catch {
+    return null;
+  }
 
-      return;
-    }
-
-    // Also create an Entity record for the file (MediaObject)
-    const mediaType = file.encodingFormat || 'application/octet-stream';
-    const virtualRoCrate = {
-      '@context': [
-        'https://w3id.org/ro/crate/1.2-DRAFT/context',
-        { '@vocab': 'http://schema.org/' },
-        'http://purl.archive.org/language-data-commons/context.json',
-        {
-          Geometry: 'http://www.opengis.net/ont/geosparql#Geometry',
-          asWKT: 'http://www.opengis.net/ont/geosparql#asWKT',
-        },
-        'https://w3id.org/ldac/context',
-      ],
-      '@graph': [
-        {
-          '@id': file.id,
-          '@type': 'File',
-          contentSize: Number(fileSize),
-          encodingFormat: mediaType,
-          name: file.name,
-          filename: path.basename(file.path),
-          parentId: parentEntityId,
-        },
-        {
-          '@id': 'ro-crate-metadata.json',
-          '@type': 'CreativeWork',
-          conformsTo: { '@id': 'https://w3id.org/ro/crate/1.2-DRAFT' },
-          about: { '@id': file.id },
-        },
-      ],
-    };
-
-    const entityData: Prisma.EntityCreateInput = {
-      id: file.id,
-      name: file.name,
-      description: '',
-      entityType: 'http://schema.org/MediaObject',
-      memberOf: parentEntityId,
-      rootCollection: rootCollectionId,
-      metadataLicenseId: 'foo',
-      contentLicenseId: 'bar',
-      meta: {
-        rocrate: virtualRoCrate,
+  const mediaType = file.encodingFormat || 'application/octet-stream';
+  const virtualRoCrate = {
+    '@context': FILE_CRATE_CONTEXT,
+    '@graph': [
+      {
+        '@id': file.id,
+        '@type': 'File',
+        contentSize: Number(fileSize),
+        encodingFormat: mediaType,
+        name: file.name,
+        filename: path.basename(file.path),
+        parentId: parentEntityId,
       },
-    };
+      {
+        '@id': 'ro-crate-metadata.json',
+        '@type': 'CreativeWork',
+        conformsTo: { '@id': 'https://w3id.org/ro/crate/1.2-DRAFT' },
+        about: { '@id': file.id },
+      },
+    ],
+  };
 
-    const fileData: Prisma.FileCreateInput = {
-      entity: { connect: { id: file.id } },
+  const entityData: Prisma.EntityCreateManyInput = {
+    id: file.id,
+    name: file.name,
+    description: '',
+    entityType: 'http://schema.org/MediaObject',
+    memberOf: parentEntityId,
+    rootCollection: rootCollectionId,
+    metadataLicenseId: 'foo',
+    contentLicenseId: 'bar',
+    meta: {
+      rocrate: virtualRoCrate,
+    },
+  };
+
+  return {
+    entity: entityData,
+    file: {
+      id: file.id,
       filename: file.name,
       mediaType,
       size: BigInt(fileSize),
       meta: {
         storagePath: storagePath(file.path),
       },
-    };
-
-    const doc = searchDocument(entityData, {
+    },
+    doc: searchDocument(entityData, {
       type: ['File'],
       mediaType: [mediaType],
-    });
+    }),
+  };
+};
 
-    const [entityChange, fileChange] = await prisma.$transaction(async (tx) => {
-      const entityResult = await upsertEntity(tx, entityData);
+const collectRows = async (
+  entity: CrateEntity,
+  metadataPath: string,
+  rootCollectionId: string,
+  parentId: string | null,
+  stats: ImportStats,
+  rows: Row[] = [],
+): Promise<Row[]> => {
+  try {
+    rows.push(entityRow(entity, metadataPath, rootCollectionId, parentId));
+  } catch (error) {
+    stats.errors.push(`Entity ${entity.id}: ${errorMessage(error)}`);
+  }
 
-      const existingFile = await tx.file.findUnique({
-        where: { id: file.id },
-        select: { id: true },
-      });
-      if (existingFile) {
-        await tx.file.update({ where: { id: file.id }, data: fileData });
+  for (const file of entity.mediaFiles) {
+    try {
+      const row = await fileRow(file, rootCollectionId, entity.id);
+      if (row) {
+        rows.push(row);
       } else {
-        await tx.file.create({ data: fileData });
+        stats.filesSkipped++;
+      }
+    } catch (error) {
+      stats.errors.push(`File ${file.id}: ${errorMessage(error)}`);
+    }
+  }
+
+  for (const child of entity.children) {
+    await collectRows(
+      child,
+      metadataPath,
+      rootCollectionId,
+      entity.id,
+      stats,
+      rows,
+    );
+  }
+
+  return rows;
+};
+
+const lastById = <T extends { id: string }>(items: T[]): T[] => [
+  ...new Map(items.map((item) => [item.id, item])).values(),
+];
+
+const partition = <T extends { id: string }>(
+  items: T[],
+  existing: Set<string>,
+) => ({
+  fresh: items.filter(({ id }) => !existing.has(id)),
+  existing: items.filter(({ id }) => existing.has(id)),
+});
+
+const idSet = (found: { id: string }[]): Set<string> =>
+  new Set(found.map(({ id }) => id));
+
+const tally = (
+  items: { id: string }[],
+  existing: Set<string>,
+  count: (change: 'created' | 'updated') => void,
+): void => {
+  const seen = new Set(existing);
+  for (const { id } of items) {
+    count(seen.has(id) ? 'updated' : 'created');
+    seen.add(id);
+  }
+};
+
+const writeCrate = async (rows: Row[], stats: ImportStats): Promise<void> => {
+  const entities = rows.map((row) => row.entity);
+  const files = rows.flatMap((row) => (row.file ? [row.file] : []));
+
+  const existing = await prisma.$transaction(
+    async (tx) => {
+      const existingEntities = idSet(
+        await tx.entity.findMany({
+          where: { id: { in: entities.map(({ id }) => id) } },
+          select: { id: true },
+        }),
+      );
+      const existingFiles = idSet(
+        await tx.file.findMany({
+          where: { id: { in: files.map(({ id }) => id) } },
+          select: { id: true },
+        }),
+      );
+
+      const entityRows = partition(lastById(entities), existingEntities);
+      await tx.entity.createMany({ data: entityRows.fresh });
+      for (const data of entityRows.existing) {
+        await tx.entity.update({ where: { id: data.id }, data });
       }
 
-      await search.index([doc], { tx });
+      const fileRows = partition(lastById(files), existingFiles);
+      await tx.file.createMany({ data: fileRows.fresh });
+      for (const data of fileRows.existing) {
+        await tx.file.update({ where: { id: data.id }, data });
+      }
 
-      return [entityResult, existingFile ? 'updated' : 'created'] as const;
-    });
+      await search.index(
+        rows.map((row) => row.doc),
+        { tx },
+      );
 
-    stats[entityChange === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
-    stats[fileChange === 'created' ? 'filesCreated' : 'filesUpdated']++;
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
-    stats.errors.push(`File ${file.id}: ${message}`);
-  } finally {
-    progress?.tickProcessed?.();
-  }
+      return { entities: existingEntities, files: existingFiles };
+    },
+    { timeout: CRATE_TRANSACTION_TIMEOUT_MS },
+  );
+
+  tally(entities, existing.entities, (change) => {
+    stats[change === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
+  });
+  tally(files, existing.files, (change) => {
+    stats[change === 'created' ? 'filesCreated' : 'filesUpdated']++;
+  });
 };
 
 const processCrate = async (
@@ -395,35 +435,53 @@ const processCrate = async (
   stats: ImportStats,
   progress?: ImportProgress,
 ): Promise<void> => {
-  progress?.setCurrentItem?.(
-    `Preparing crate: ${crate.rootEntity.name || crate.rootEntity.id}`,
-  );
+  const crateName = crate.rootEntity.name || crate.rootEntity.id;
+  progress?.setCurrentItem?.(`Preparing crate: ${crateName}`);
 
   const driveCratePath = path.join(basePath, crate.path);
 
-  let metadataPath: string;
   try {
-    metadataPath = storagePath(
+    const metadataPath = storagePath(
       path.join(driveCratePath, crate.metadataFilename),
     );
+
+    try {
+      await checkCrateFiles(driveCratePath, crate.metadataFilename, stats);
+    } catch (error) {
+      stats.errors.push(`Crate ${crate.rootEntity.id}: ${errorMessage(error)}`);
+    }
+
+    const rows = await collectRows(
+      crate.rootEntity,
+      metadataPath,
+      crate.rootEntity.id,
+      parentId,
+      stats,
+    );
+
+    progress?.setCurrentItem?.(`Importing crate: ${crateName}`);
+
+    try {
+      await writeCrate(rows, stats);
+    } catch (error) {
+      console.warn(
+        `Importing crate ${crate.rootEntity.id} row by row: ${errorMessage(error).trim().split('\n').at(-1)}`,
+      );
+      for (const row of rows) {
+        try {
+          await writeCrate([row], stats);
+        } catch (error) {
+          stats.errors.push(
+            `${row.file ? 'File' : 'Entity'} ${row.entity.id}: ${errorMessage(error)}`,
+          );
+        }
+      }
+    }
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
-    stats.errors.push(`Crate ${crate.rootEntity.id}: ${message}`);
-
-    return;
+    stats.errors.push(`Crate ${crate.rootEntity.id}: ${errorMessage(error)}`);
+  } finally {
+    progress?.tickProcessed?.(countEntityItems(crate.rootEntity));
   }
-
-  await checkCrateFiles(driveCratePath, crate.metadataFilename, stats);
-
-  await processEntity(
-    crate.rootEntity,
-    metadataPath,
-    crate.rootEntity.id,
-    parentId,
-    stats,
-    progress,
-  );
 };
 
 export const processCrateTree = async (

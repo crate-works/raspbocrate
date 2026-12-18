@@ -46,8 +46,8 @@ const runImport = async (job: ImportJobState): Promise<void> => {
       setCurrentItem: (label) => {
         job.currentItem = label;
       },
-      tickProcessed: () => {
-        job.processed += 1;
+      tickProcessed: (count) => {
+        job.processed += count;
       },
     });
 
