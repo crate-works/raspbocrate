@@ -324,76 +324,122 @@ const lastById = <T extends { id: string }>(items: T[]): T[] => [
   ...new Map(items.map((item) => [item.id, item])).values(),
 ];
 
-const partition = <T extends { id: string }>(
-  items: T[],
-  existing: Set<string>,
-) => ({
-  fresh: items.filter(({ id }) => !existing.has(id)),
-  existing: items.filter(({ id }) => existing.has(id)),
-});
+const rowsById = (rows: Row[]): Row[][] => {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    groups.set(row.entity.id, [...(groups.get(row.entity.id) ?? []), row]);
+  }
+
+  return [...groups.values()];
+};
 
 const idSet = (found: { id: string }[]): Set<string> =>
   new Set(found.map(({ id }) => id));
 
-const tally = (
-  items: { id: string }[],
-  existing: Set<string>,
-  count: (change: 'created' | 'updated') => void,
-): void => {
-  const seen = new Set(existing);
-  for (const { id } of items) {
-    count(seen.has(id) ? 'updated' : 'created');
-    seen.add(id);
+type Tx = Prisma.TransactionClient;
+
+type Existing = { entities: Set<string>; files: Set<string> };
+
+const clearCrate = async (
+  tx: Tx,
+  rootCollection: string,
+  rows: Row[],
+): Promise<Existing> => {
+  const ids = rows.map((row) => row.entity.id);
+  const select = { id: true };
+  const existing = {
+    entities: idSet(
+      await tx.entity.findMany({ where: { id: { in: ids } }, select }),
+    ),
+    files: idSet(
+      await tx.file.findMany({ where: { id: { in: ids } }, select }),
+    ),
+  };
+
+  const where: Prisma.EntityWhereInput = {
+    OR: [{ rootCollection }, { id: { in: ids } }],
+  };
+  await tx.file.deleteMany({ where: { entity: where } });
+  await tx.entity.deleteMany({ where });
+
+  return existing;
+};
+
+const insertRows = async (tx: Tx, rows: Row[]): Promise<void> => {
+  const files = lastById(rows.flatMap((row) => (row.file ? [row.file] : [])));
+
+  await tx.entity.createMany({ data: lastById(rows.map((row) => row.entity)) });
+  if (files.length > 0) {
+    await tx.file.createMany({ data: files });
+  }
+  await search.index(
+    rows.map((row) => row.doc),
+    { tx },
+  );
+};
+
+const tally = (rows: Row[], existing: Existing, stats: ImportStats): void => {
+  const seenEntities = new Set(existing.entities);
+  const seenFiles = new Set(existing.files);
+
+  for (const { entity, file } of rows) {
+    stats[
+      seenEntities.has(entity.id) ? 'entitiesUpdated' : 'entitiesCreated'
+    ]++;
+    seenEntities.add(entity.id);
+
+    if (file) {
+      stats[seenFiles.has(file.id) ? 'filesUpdated' : 'filesCreated']++;
+      seenFiles.add(file.id);
+    }
   }
 };
 
-const writeCrate = async (rows: Row[], stats: ImportStats): Promise<void> => {
-  const entities = rows.map((row) => row.entity);
-  const files = rows.flatMap((row) => (row.file ? [row.file] : []));
+const transaction = <T>(fn: (tx: Tx) => Promise<T>): Promise<T> =>
+  prisma.$transaction(fn, { timeout: CRATE_TRANSACTION_TIMEOUT_MS });
 
-  const existing = await prisma.$transaction(
-    async (tx) => {
-      const existingEntities = idSet(
-        await tx.entity.findMany({
-          where: { id: { in: entities.map(({ id }) => id) } },
-          select: { id: true },
-        }),
-      );
-      const existingFiles = idSet(
-        await tx.file.findMany({
-          where: { id: { in: files.map(({ id }) => id) } },
-          select: { id: true },
-        }),
-      );
+const replaceCrate = async (
+  rootCollection: string,
+  rows: Row[],
+  stats: ImportStats,
+): Promise<void> => {
+  const existing = await transaction(async (tx) => {
+    const found = await clearCrate(tx, rootCollection, rows);
+    await insertRows(tx, rows);
 
-      const entityRows = partition(lastById(entities), existingEntities);
-      await tx.entity.createMany({ data: entityRows.fresh });
-      for (const data of entityRows.existing) {
-        await tx.entity.update({ where: { id: data.id }, data });
-      }
+    return found;
+  });
 
-      const fileRows = partition(lastById(files), existingFiles);
-      await tx.file.createMany({ data: fileRows.fresh });
-      for (const data of fileRows.existing) {
-        await tx.file.update({ where: { id: data.id }, data });
-      }
+  tally(rows, existing, stats);
+};
 
-      await search.index(
-        rows.map((row) => row.doc),
-        { tx },
-      );
-
-      return { entities: existingEntities, files: existingFiles };
-    },
-    { timeout: CRATE_TRANSACTION_TIMEOUT_MS },
+const replaceCrateRowByRow = async (
+  rootCollection: string,
+  rows: Row[],
+  stats: ImportStats,
+): Promise<void> => {
+  const existing = await transaction((tx) =>
+    clearCrate(tx, rootCollection, rows),
   );
 
-  tally(entities, existing.entities, (change) => {
-    stats[change === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
-  });
-  tally(files, existing.files, (change) => {
-    stats[change === 'created' ? 'filesCreated' : 'filesUpdated']++;
-  });
+  const written = new Set<string>();
+  for (const group of rowsById(rows)) {
+    const row = group[0];
+    try {
+      await transaction((tx) => insertRows(tx, group));
+      written.add(row.entity.id);
+    } catch (error) {
+      stats.errors.push(
+        `${row.file ? 'File' : 'Entity'} ${row.entity.id}: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  tally(
+    rows.filter((row) => written.has(row.entity.id)),
+    existing,
+    stats,
+  );
 };
 
 const processCrate = async (
@@ -430,20 +476,12 @@ const processCrate = async (
     progress?.setCurrentItem?.(`Importing crate: ${crateName}`);
 
     try {
-      await writeCrate(rows, stats);
+      await replaceCrate(crate.rootEntity.id, rows, stats);
     } catch (error) {
       console.warn(
         `Importing crate ${crate.rootEntity.id} row by row: ${errorMessage(error).trim().split('\n').at(-1)}`,
       );
-      for (const row of rows) {
-        try {
-          await writeCrate([row], stats);
-        } catch (error) {
-          stats.errors.push(
-            `${row.file ? 'File' : 'Entity'} ${row.entity.id}: ${errorMessage(error)}`,
-          );
-        }
-      }
+      await replaceCrateRowByRow(crate.rootEntity.id, rows, stats);
     }
   } catch (error) {
     stats.errors.push(`Crate ${crate.rootEntity.id}: ${errorMessage(error)}`);
