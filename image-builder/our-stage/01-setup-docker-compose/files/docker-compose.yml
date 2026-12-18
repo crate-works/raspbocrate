@@ -50,14 +50,14 @@ services:
       - /media:/media:rslave
 
   oni-ui:
-    image: ghcr.io/crate-works/oni:latest
+    image: ghcr.io/crate-works/oni:6
     restart: unless-stopped
     volumes:
       - /opt/raspbocrate/oni-ui.json:/configuration.json
       - /opt/raspbocrate/logo.png:/usr/share/nginx/html/logo.png
 
   dozzle:
-    image: amir20/dozzle:latest
+    image: amir20/dozzle:v11
     restart: unless-stopped
     volumes:
       - /run/docker.sock:/var/run/docker.sock
@@ -69,7 +69,7 @@ services:
       # - DOZZLE_AUTH_PROVIDER=simple
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1-alpine
     restart: unless-stopped
     ports:
       - "80:80"

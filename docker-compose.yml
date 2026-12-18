@@ -28,7 +28,7 @@ services:
       retries: 5
 
   oni-ui:
-    image: ghcr.io/crate-works/oni:latest
+    image: ghcr.io/crate-works/oni:6
     ports:
       - "127.0.0.1:80:80"
     volumes:

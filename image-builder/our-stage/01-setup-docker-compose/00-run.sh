@@ -21,13 +21,13 @@ EOF
 # Pre-pull Docker images using skopeo
 mapfile -t IMAGES < <(grep '^\s*image:' files/docker-compose.yml | sed 's/.*image:\s*//')
 
+rm -rf "${ROOTFS_DIR}/var/lib/docker-images"
 install -d "${ROOTFS_DIR}/var/lib/docker-images"
 
 # Download all images
 for img in "${IMAGES[@]}"; do
   dirname=${img//[\/:]/__}
   echo "Pulling $img..."
-  rm -rf "${ROOTFS_DIR}/var/lib/docker-images/${dirname}.tar"
   skopeo copy --override-arch arm64 --override-os linux "docker://$img" "docker-archive:${ROOTFS_DIR}/var/lib/docker-images/${dirname}.tar:${img}"
 done
 
