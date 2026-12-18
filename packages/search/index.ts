@@ -33,6 +33,19 @@ export const fields = {
 
 export type EntityDocument = SearchDocument<typeof fields>;
 
+export const isMediaType = (type: string | string[] | undefined): boolean => {
+  const mediaTypes = [
+    'MediaObject',
+    'AudioObject',
+    'VideoObject',
+    'ImageObject',
+    'File',
+  ];
+  const types = [type ?? []].flat();
+
+  return types.some((t) => mediaTypes.includes(t));
+};
+
 export const mediaDir = process.env.MEDIA_DIR || '/media';
 
 export const createSearch = (prisma: PostgresClient) =>

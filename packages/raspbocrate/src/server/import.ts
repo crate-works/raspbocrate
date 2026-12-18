@@ -52,8 +52,6 @@ const checkCrateFiles = async (
     }
   });
 
-  // Collect all hasPart-referenced IDs and resolve their file paths
-  const hasPartIds = new Set<string>();
   const hasPartFilePaths = new Set<string>();
 
   graph.forEach((entry) => {
@@ -69,8 +67,6 @@ const checkCrateFiles = async (
       const partId = partRef['@id'];
       if (!partId) return;
 
-      hasPartIds.add(partId);
-
       const resolved = graphMap.get(partId) as
         | { '@id': string; filename?: string; name?: string }
         | undefined;
@@ -85,34 +81,6 @@ const checkCrateFiles = async (
       }
     });
   });
-
-  let missing = 0;
-
-  const existPromises = [...hasPartIds].map(async (id) => {
-    const entry = graphMap.get(id) as {
-      '@id': string;
-      filename?: string;
-      name?: string;
-    };
-    if (!entry) return;
-
-    const filePath =
-      entry.filename || entry.name || entry['@id'].split('/').pop();
-    if (!filePath) {
-      missing++;
-      return;
-    }
-
-    try {
-      await stat(path.join(driveCratePath, filePath));
-    } catch {
-      missing++;
-    }
-  });
-
-  await Promise.all(existPromises);
-
-  stats.filesSkipped += missing;
 
   // Check for files on disk not referenced by any hasPart
   try {

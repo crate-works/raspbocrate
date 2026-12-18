@@ -1,5 +1,5 @@
 {
-  "include": ["app.ts", "prisma.config.ts", "generated/**/*.ts"],
+  "include": ["*.ts", "generated/**/*.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
