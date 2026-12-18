@@ -158,36 +158,6 @@ type ImportProgress = {
   tickProcessed?: () => void;
 };
 
-const SEARCH_DATE =
-  /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?)?)?$/;
-
-const searchDate = (value: string | null | undefined): string | undefined => {
-  const match = value ? SEARCH_DATE.exec(value) : null;
-  if (!match) {
-    return undefined;
-  }
-
-  const [year, month = 1, day = 1, hour = 0, minute = 0, second = 0] = match
-    .slice(1, 7)
-    .filter((part) => part !== undefined)
-    .map(Number);
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  date.setUTCHours(hour, minute, second);
-  const roundTrip = [
-    date.getUTCFullYear(),
-    date.getUTCMonth() + 1,
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-  ];
-
-  return roundTrip.join() === [year, month, day, hour, minute, second].join()
-    ? match[0]
-    : undefined;
-};
-
 type Change = 'created' | 'updated';
 
 const upsertEntity = async (
@@ -263,7 +233,7 @@ const processEntity = async (
     ];
 
     const indexData = entity.indexData;
-    const originatedOn = searchDate(indexData?.originatedOn);
+    const originatedOn = indexData?.originatedOn;
     const doc = searchDocument(entityData, {
       collector_name: indexData?.collectorName ?? [],
       countries: indexData?.countries ?? [],
