@@ -115,20 +115,33 @@ import Layout from '../layouts/Layout.astro';
           <li>Insert the SD card into your Raspberry Pi</li>
           <li>Connect the power supply</li>
           <li>Connect to the <code>raspbocrate-XXX</code> Wi-Fi access point (no credentials required), or connect the Pi to your local network via Ethernet (DHCP must be available)</li>
-          <li>Wait for the Pi to boot (first boot may take 5–10 minutes depending on your Pi as containers initialise)</li>
-          <li>On a Raspberry Pi 5, the power LED will flash when all services are ready. The LED flashes for 2 minutes at a 1-second interval to signal that the system is available</li>
+          <li>Wait for the red power light to flash. Once every service has started, it blinks once a second for two minutes, then goes back to normal. If you missed it, or it's taking a long time, try the address in Step 4. If that doesn't open and the light never flashed, see <a href="#services-not-starting">Services not starting</a></li>
         </ol>
 
         <h2>Step 4: Access the admin interface</h2>
         <p>Once the Pi has booted, access the admin interface in your web browser:</p>
         <pre><code>http://raspbocrate.local/admin</code></pre>
         <p>
-          If <code>raspbocrate.local</code> doesn't resolve, you may need to find the Pi's IP
-          address from your router and use that instead.
+          Type the address in full, including <code>http://</code>. If you're connected to the
+          Pi's Wi-Fi hotspot, <code>http://192.168.4.1/admin</code> works too. On Ethernet, if
+          <code>raspbocrate.local</code> doesn't resolve, find the Pi's IP address from your
+          router and use that instead.
         </p>
+        <p id="chrome-local-network">
+          Chrome needs permission to reach devices on your local network:
+        </p>
+        <ul>
+          <li><strong>macOS:</strong> open System Settings → Privacy &amp; Security → Local
+            Network, and turn on Google Chrome</li>
+          <li><strong>Android:</strong> when Chrome asks to "Connect to nearby devices", tap
+            <strong>Continue</strong></li>
+          <li><strong>iPhone and iPad:</strong> open Settings → Chrome, and turn on Local
+            Network</li>
+        </ul>
+        <p>Or try another browser.</p>
         <p>
-          On MacOS X, Chrome may fail to reach <code>.local</code> addresses. If that happens, try Safari or another browser.
-          Or configure Chrome to be able to access the local network (Search "chrome allow .local access" for instructions).
+          If the page still won't open, see
+          <a href="#cant-open-the-catalogue">Can't open the catalogue on a phone or laptop</a>.
         </p>
 
         <h2>Importing data from USB</h2>
@@ -154,7 +167,23 @@ import Layout from '../layouts/Layout.astro';
           and other metadata fields.
         </p>
 
-        <h2>Troubleshooting</h2>
+        <h2 id="troubleshooting">Troubleshooting</h2>
+
+        <h3 id="cant-open-the-catalogue">Can't open the catalogue on a phone or laptop</h3>
+        <p>If you've joined the <code>raspbocrate-XXX</code> hotspot but the page won't open:</p>
+        <ul>
+          <li><strong>Give Chrome local network access.</strong> Without it, Chrome shows
+            <code>ERR_LOCAL_NETWORK_PERMISSION_MISSING</code> or
+            <code>DNS_PROBE_FINISHED_NO_INTERNET</code>. Follow the
+            <a href="#chrome-local-network">Chrome steps in Step 4</a>.</li>
+          <li><strong>Turn off mobile data.</strong> The hotspot has no internet, so phones
+            may look up addresses over mobile data instead, where <code>raspbocrate.local</code>
+            doesn't exist. Chrome then shows <code>DNS_PROBE_FINISHED_NO_INTERNET</code>.</li>
+          <li><strong>Type <code>http://</code> in Safari.</strong> Safari treats
+            <code>raspbocrate.local</code> on its own as a search. Type
+            <code>http://raspbocrate.local</code> in full, or use
+            <code>http://192.168.4.1</code>.</li>
+        </ul>
 
         <h3>Can't find the Pi on the network</h3>
         <ul>
@@ -163,10 +192,17 @@ import Layout from '../layouts/Layout.astro';
           <li>Try using an IP scanner tool like <code>nmap</code> or Angry IP Scanner</li>
         </ul>
 
-        <h3>Services not starting</h3>
+        <h3>Importing: old collections still showing</h3>
+        <p>
+          Importing a drive adds to what's already loaded. To show only the new drive, press
+          <strong>Reset Data</strong> on the admin interface's home page, and confirm with
+          <strong>Reset All Data</strong>, before importing it.
+        </p>
+
+        <h3 id="services-not-starting">Services not starting</h3>
         <ul>
-          <li>On a Pi 5, if the power LED doesn't flash after 10 minutes, the containers may have failed to start</li>
-          <li>Wait a few minutes after first boot for all containers to start</li>
+          <li>If the red power light never flashes and the admin address won't open, the containers may have failed to start. First boot loads every service from the SD card, so give it longer than later boots</li>
+          <li>A red light that flickers or goes out soon after power-on, rather than blinking steadily, usually means the power supply is too weak</li>
           <li>SSH into the Pi and check Docker container status: <code>docker ps</code></li>
           <li>Check container logs: <code>docker compose logs</code></li>
         </ul>
