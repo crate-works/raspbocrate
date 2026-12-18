@@ -6,6 +6,7 @@ import { mediaDir } from '@raspbocrate/search';
 import { createServerFn } from '@tanstack/react-start';
 import type { Drive, LsblkDevice, LsblkOutput } from '#/types/usb.ts';
 import { isBelowMediaDir } from './media';
+import { onUsb3Link } from './usbSpeed';
 
 const execFileAsync = promisify(execFile);
 
@@ -20,21 +21,22 @@ const checkCatalogDirectory = async (mountpoint: string): Promise<boolean> => {
   }
 };
 
-const extractUsbPartitions = (devices: LsblkDevice[]): LsblkDevice[] => {
-  const partitions: LsblkDevice[] = [];
-
-  devices.forEach((device) => {
-    if (device.tran === 'usb' && device.children) {
-      device.children.forEach((child) => {
-        if (child.type === 'part' && child.mountpoint) {
-          partitions.push(child);
-        }
-      });
-    }
-  });
-
-  return partitions;
+type UsbPartition = {
+  disk: string;
+  partition: LsblkDevice;
+  mountpoint: string;
 };
+
+const extractUsbPartitions = (devices: LsblkDevice[]): UsbPartition[] =>
+  devices
+    .filter((device) => device.tran === 'usb')
+    .flatMap((device) =>
+      (device.children ?? []).flatMap((partition) =>
+        partition.type === 'part' && partition.mountpoint
+          ? [{ disk: device.name, partition, mountpoint: partition.mountpoint }]
+          : [],
+      ),
+    );
 
 const getUsbDrives = async (): Promise<Drive[]> => {
   try {
@@ -46,21 +48,23 @@ const getUsbDrives = async (): Promise<Drive[]> => {
 
     const lsblkOutput: LsblkOutput = JSON.parse(stdout);
     const usbPartitions = extractUsbPartitions(lsblkOutput.blockdevices).filter(
-      (partition) => isBelowMediaDir(partition.mountpoint),
+      ({ mountpoint }) => isBelowMediaDir(mountpoint),
     );
 
     const drives: Drive[] = await Promise.all(
-      usbPartitions.map(async (partition) => {
-        const hasCatalog = partition.mountpoint
-          ? await checkCatalogDirectory(partition.mountpoint)
-          : false;
+      usbPartitions.map(async ({ disk, partition, mountpoint }) => {
+        const [hasCatalog, usb3] = await Promise.all([
+          checkCatalogDirectory(mountpoint),
+          onUsb3Link(disk),
+        ]);
 
         return {
           name: partition.name,
-          mountpoint: partition.mountpoint || 'NOT MOUNTED',
+          mountpoint,
           size: partition.size,
           label: partition.label || 'NO LABEL',
           hasCatalog,
+          onUsb3Link: usb3,
           source: 'usb' as const,
         };
       }),
@@ -90,6 +94,7 @@ const getMediaDirectoryDrives = async (): Promise<Drive[]> => {
           size: null,
           label: dir.name,
           hasCatalog,
+          onUsb3Link: false,
           source: 'media' as const,
         };
       }),

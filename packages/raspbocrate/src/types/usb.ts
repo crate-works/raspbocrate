@@ -4,6 +4,7 @@ export type Drive = {
   size: string | null;
   label: string | null;
   hasCatalog: boolean;
+  onUsb3Link: boolean;
   source: 'usb' | 'media';
 };
 

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Folder, FolderOpen, FolderX, HardDrive } from 'lucide-react';
+import { Usb3Warning } from '#/components/Usb3Warning.tsx';
 import { cn } from '#/lib/utils.ts';
 import type { Drive } from '#/types/usb.ts';
 
@@ -66,29 +67,37 @@ export const DriveCard = ({ drive }: DriveCardProps) => {
     </div>
   );
 
+  const warning = drive.onUsb3Link && <Usb3Warning className="mt-2" />;
+
   if (isDisabled) {
     return (
-      <div
-        className={cn(
-          'rounded-lg border bg-card p-4 transition-colors',
-          'opacity-50 cursor-not-allowed',
-        )}
-      >
-        {content}
+      <div>
+        <div
+          className={cn(
+            'rounded-lg border bg-card p-4 transition-colors',
+            'opacity-50 cursor-not-allowed',
+          )}
+        >
+          {content}
+        </div>
+        {warning}
       </div>
     );
   }
 
   return (
-    <Link
-      to="/drive/$driveName"
-      params={{ driveName: drive.name }}
-      className={cn(
-        'block rounded-lg border bg-card p-4 transition-colors',
-        'hover:border-primary cursor-pointer',
-      )}
-    >
-      {content}
-    </Link>
+    <div>
+      <Link
+        to="/drive/$driveName"
+        params={{ driveName: drive.name }}
+        className={cn(
+          'block rounded-lg border bg-card p-4 transition-colors',
+          'hover:border-primary cursor-pointer',
+        )}
+      >
+        {content}
+      </Link>
+      {warning}
+    </div>
   );
 };
