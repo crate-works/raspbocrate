@@ -20,6 +20,17 @@ do_mount() {
     exit 1
   fi
 
+  FS_TYPE=$(blkid -p -o value -s TYPE "${DEVICE_PATH}" || true)
+  case "${FS_TYPE}" in
+  vfat | exfat) MOUNT_TYPE="${FS_TYPE}" ;;
+  ntfs) MOUNT_TYPE="ntfs3" ;;
+  *)
+    echo "Not mounting ${DEVICE_PATH}: filesystem '${FS_TYPE:-unknown}' is not supported (use FAT, exFAT or NTFS)" >&2
+
+    exit 1
+    ;;
+  esac
+
   # Get filesystem label, fall back to device name
   LABEL=$(lsblk -n -o LABEL "${DEVICE_PATH}" | head -1 | xargs)
   if [[ -z "${LABEL}" ]]; then
@@ -36,7 +47,7 @@ do_mount() {
 
   mkdir -p "${MOUNT_POINT}"
 
-  mount -o ro,nosuid,nodev,noexec,nosymfollow "${DEVICE_PATH}" "${MOUNT_POINT}"
+  mount -t "${MOUNT_TYPE}" -o ro,nosuid,nodev,noexec,nosymfollow "${DEVICE_PATH}" "${MOUNT_POINT}"
 
   # Record mount point for cleanup
   echo "${MOUNT_POINT}" >"${STATE_FILE}"
