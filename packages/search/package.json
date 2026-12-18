@@ -9,7 +9,7 @@
     "lint:types": "tsc --noEmit"
   },
   "dependencies": {
-    "arocapi": "^5.1.0"
+    "arocapi": "^6.0.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

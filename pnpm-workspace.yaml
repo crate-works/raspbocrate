@@ -34,3 +34,5 @@ permissions:
 skills:
   dirs:
     - .claude/skills
+minimumReleaseAgeExclude:
+  - arocapi@6.0.0
