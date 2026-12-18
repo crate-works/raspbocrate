@@ -1,3 +1,55 @@
+## [2.0.0](https://github.com/crate-works/raspbocrate/compare/v1.10.1...v2.0.0) (2026-12-18)
+
+### ⚠ BREAKING CHANGES
+
+* **pi:** USB drives formatted as ext4 (or ext2/ext3) no longer mount. Format them as exFAT.
+
+### Features
+
+* open the catalogue automatically with a captive portal ([#30](https://github.com/crate-works/raspbocrate/issues/30)) ([a3185fd](https://github.com/crate-works/raspbocrate/commit/a3185fd221170aba4a83e34ba3c949e172b00299))
+* **pi:** only mount the USB filesystem types we expect ([#47](https://github.com/crate-works/raspbocrate/issues/47)) ([5869584](https://github.com/crate-works/raspbocrate/commit/586958453c175d9e28aae876e3d01b76b3e52902))
+* **pi:** remove Dozzle and mount the USB drive read-only ([#37](https://github.com/crate-works/raspbocrate/issues/37)) ([21cd1bf](https://github.com/crate-works/raspbocrate/commit/21cd1bfe08eadc3f0dde8c308af8c7ea87532504))
+* **raspbocapi:** shut down cleanly on SIGINT/SIGTERM ([6d60303](https://github.com/crate-works/raspbocrate/commit/6d6030339d9f947d91630771dfa8923712dda911))
+* **raspbocrate:** load route data in loaders with queryClient.query ([be5226f](https://github.com/crate-works/raspbocrate/commit/be5226fd836f27598130aae4f2759a9d56b166c0))
+* remove OpenSearch and MySQL leftovers and report the memory saved ([#14](https://github.com/crate-works/raspbocrate/issues/14)) ([9ff59e9](https://github.com/crate-works/raspbocrate/commit/9ff59e95f25f0962d0d257b98f9c2d72f50d27b7))
+* run on arocapi 5 with Postgres 18 and Postgres search ([#13](https://github.com/crate-works/raspbocrate/issues/13)) ([18e2232](https://github.com/crate-works/raspbocrate/commit/18e2232d168ed02a7e6e5c34add53aea466f601c))
+* warn when a drive is on a USB 3 link, which knocks out the hotspot ([#31](https://github.com/crate-works/raspbocrate/issues/31)) ([1f59f5d](https://github.com/crate-works/raspbocrate/commit/1f59f5dedc5c9fccf60d26e45d20dad4618467f7))
+
+### Bug Fixes
+
+* **deps:** apply biome 2.6 formatting ([c1c5da3](https://github.com/crate-works/raspbocrate/commit/c1c5da331ee39a90988fa17092b65c59c33e30a1))
+* **deps:** build website Tailwind with @tailwindcss/vite ([0142662](https://github.com/crate-works/raspbocrate/commit/014266240799d9ef62a453685e32529e515f8a21)), closes [vitejs/vite#23096](https://github.com/vitejs/vite/issues/23096)
+* **deps:** call dotenv-cli by its new alias ([3fdb3c2](https://github.com/crate-works/raspbocrate/commit/3fdb3c208abe74c7c796a36aa58835422a59a140))
+* **deps:** drop knip ignores that knip 6.45 no longer needs ([1b75af8](https://github.com/crate-works/raspbocrate/commit/1b75af87c1bce0229b5b9dad8d1facd095a4f58a))
+* **deps:** drop redundant router Wrap flagged by biome 2.6 ([02b64e4](https://github.com/crate-works/raspbocrate/commit/02b64e4244cb897505f2099cf19ccf490ffc8ed0))
+* **deps:** drop sharp from allowBuilds ([97fb821](https://github.com/crate-works/raspbocrate/commit/97fb82161de3f1f192ba54b5d1dada05700dcef9))
+* **deps:** exclude generated CHANGELOG from biome ([8738b25](https://github.com/crate-works/raspbocrate/commit/8738b2512fb51eb3644a168f41d6ca083ca41c51))
+* **deps:** ignore unused shadcn/ui exports in knip 6.46+ and drop the Prisma client ignore ([b6c86ec](https://github.com/crate-works/raspbocrate/commit/b6c86ec061f2ed352df1bbe8394d4c53f1cd5f0a))
+* **deps:** keep Astro 6 whitespace compression ([72178b6](https://github.com/crate-works/raspbocrate/commit/72178b6a9a270494c1f89fb4f01611edf2e1e55a))
+* **deps:** load node types explicitly for TypeScript 7 ([325455a](https://github.com/crate-works/raspbocrate/commit/325455ad7cd416f19f2db4f0dffc552a75987a96))
+* **deps:** match Layout closing tags for Astro 7's compiler ([ea8fcbb](https://github.com/crate-works/raspbocrate/commit/ea8fcbb24fb0e8939f6fa4114342d340bb3597d6))
+* **deps:** migrate Biome config and apply 2.6.11 union formatting ([eb99cb5](https://github.com/crate-works/raspbocrate/commit/eb99cb56fe1444b6e6b21fcdc634b16cd4956ec9))
+* **deps:** migrate biome config to 2.6 ([8e72303](https://github.com/crate-works/raspbocrate/commit/8e723033d3f97fa7c9164f076a4ae76c6e40e9c5))
+* **deps:** pin prisma CLI to 7.10.1 ([1b855ec](https://github.com/crate-works/raspbocrate/commit/1b855ec0535bfcc8b4654ebd3e1008a8485f3d3e))
+* **deps:** regenerate route tree with the new router generator ([4dbe3fc](https://github.com/crate-works/raspbocrate/commit/4dbe3fccb7be05c1ff4cec26222366ae2d2e3034))
+* **deps:** rename server fn inputValidator to validator ([7aff248](https://github.com/crate-works/raspbocrate/commit/7aff248cbd7fe75c7c1502b9f1d3b4189900a775))
+* find a crate's files by filename or [@id](https://github.com/id), never by name ([#24](https://github.com/crate-works/raspbocrate/issues/24)) ([180a95c](https://github.com/crate-works/raspbocrate/commit/180a95c71e349a1d6e2f50471b9aaa7ab1962f2e))
+* find files by the words in their names ([#16](https://github.com/crate-works/raspbocrate/issues/16)) ([8bc4a49](https://github.com/crate-works/raspbocrate/commit/8bc4a4965bd47317331f607f012a0a5663f33e3f))
+* hide the location field and the citation help link an offline Pi can't reach ([a6fab6f](https://github.com/crate-works/raspbocrate/commit/a6fab6fd4496485914083a6ea2c84073b264b250))
+* link the captive portal welcome page to the catalogue only ([425fdc6](https://github.com/crate-works/raspbocrate/commit/425fdc68e4106870032bcb1b97d6256a051c6ff9))
+* list only the files the drive has in an entity's Metadata ([#17](https://github.com/crate-works/raspbocrate/issues/17)) ([5267db7](https://github.com/crate-works/raspbocrate/commit/5267db79296488cda9b05b28e4cfc2dbf6bae2de))
+* **opensearch:** bump OpenSearch to 3.10.1 for the bundled JDK fix ([db4a20c](https://github.com/crate-works/raspbocrate/commit/db4a20c022d7022a50a0e1953399be2a6a8e0c76))
+* **pi:** mount USB drives formatted as ext4 ([#43](https://github.com/crate-works/raspbocrate/issues/43)) ([6d9be72](https://github.com/crate-works/raspbocrate/commit/6d9be72c7f31bc8045d92bc121a6c0ea3871d5e0))
+* **pi:** pin Oni, Dozzle and nginx to their major versions ([#28](https://github.com/crate-works/raspbocrate/issues/28)) ([55418bf](https://github.com/crate-works/raspbocrate/commit/55418bf6a4659fa67551fdce4c605cfd2776e297))
+* **release:** rely on the plugins' own copy of the conventionalcommits preset ([0eac249](https://github.com/crate-works/raspbocrate/commit/0eac249f07b6d266fb8d41e9be5f6103e70943d4))
+* **release:** use the conventionalcommits preset so `!` cuts a major release ([c6f8496](https://github.com/crate-works/raspbocrate/commit/c6f849654adceae208bc33f5093a8e2ae129b4a0))
+* replace the placeholder text on the Oni home page ([#29](https://github.com/crate-works/raspbocrate/issues/29)) ([ef6be73](https://github.com/crate-works/raspbocrate/commit/ef6be73810c2eaaaa7e2b9e805c13c42ef574029))
+
+### Performance Improvements
+
+* import each crate in one transaction ([#18](https://github.com/crate-works/raspbocrate/issues/18)) ([1bd992d](https://github.com/crate-works/raspbocrate/commit/1bd992db3fe8009eda30a17f41ab29fa8fa89d63))
+* replace each crate's rows on re-import instead of updating them one at a time ([#20](https://github.com/crate-works/raspbocrate/issues/20)) ([7b03352](https://github.com/crate-works/raspbocrate/commit/7b0335251098cda115ea884e759bebaab5d3d0ac))
+
 ## [1.10.1](https://github.com/crate-works/raspbocrate/compare/v1.10.0...v1.10.1) (2026-11-12)
 
 
