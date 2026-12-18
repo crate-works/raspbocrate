@@ -40,8 +40,6 @@ docker compose up -d      # Start MySQL, OpenSearch, ONI-UI services
 pnpm dev                  # Start dev server on port 3000
 pnpm build                # Build for production
 pnpm db:generate          # Generate Prisma client
-pnpm db:push              # Push schema to database
-pnpm db:migrate           # Run database migrations
 pnpm db:studio            # Open Prisma Studio
 pnpm db:seed              # Seed database
 ```

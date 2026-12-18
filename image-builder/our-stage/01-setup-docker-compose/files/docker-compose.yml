@@ -1,71 +1,53 @@
 services:
-  mysql:
-    image: mysql:8
+  postgres:
+    image: postgres:18
     restart: unless-stopped
+    command: >-
+      postgres -c shared_buffers=32MB -c work_mem=4MB -c maintenance_work_mem=32MB
+      -c effective_cache_size=128MB -c max_connections=20 -c synchronous_commit=off
     environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: raspbocapi
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: raspbocapi
     volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  opensearch:
-    image: ghcr.io/crate-works/opensearch
-    restart: unless-stopped
-    volumes:
-      - opensearch_data:/usr/share/opensearch/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test:
-        ["CMD-SHELL", "curl -s http://localhost:9200 | grep -q cluster_name"]
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "localhost",
+          "-U",
+          "postgres",
+          "-d",
+          "raspbocapi",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 120s
 
   raspbocapi:
     image: ghcr.io/crate-works/raspbocapi
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
-      opensearch:
+      postgres:
         condition: service_healthy
     command: ["sh", "-c", "npx prisma migrate deploy && node app.ts"]
     environment:
-      DATABASE_URL: mysql://root:password@mysql:3306/raspbocapi
-      DATABASE_USER: root
-      DATABASE_PASSWORD: password
-      DATABASE_NAME: raspbocapi
-      DATABASE_HOST: mysql
-      DATABASE_PORT: 3306
-      OPENSEARCH_URL: http://opensearch:9200
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/raspbocapi
     volumes:
       - /media:/media:rslave
-      - crate_data:/data
 
   raspbocrate:
     image: ghcr.io/crate-works/raspbocrate
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
-      opensearch:
+      postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: mysql://root:password@mysql:3306/raspbocapi
-      DATABASE_HOST: mysql
-      DATABASE_USER: root
-      DATABASE_PASSWORD: password
-      DATABASE_NAME: raspbocapi
-      OPENSEARCH_URL: http://opensearch:9200
-      DATA_DIR: /data
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/raspbocapi
     volumes:
       - /media:/media:rslave
-      - crate_data:/data
 
   oni-ui:
     image: ghcr.io/crate-works/oni:latest
@@ -100,6 +82,4 @@ services:
       - dozzle
 
 volumes:
-  mysql_data:
-  opensearch_data:
-  crate_data:
+  postgres_data:

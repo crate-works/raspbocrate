@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import path from 'node:path';
 import { createServerFn } from '@tanstack/react-start';
 import z from 'zod';
 import {
@@ -36,8 +35,6 @@ let currentJob: ImportJobState | null = null;
 
 const runImport = async (job: ImportJobState): Promise<void> => {
   try {
-    const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
-
     const contents = await getServerDriveContents({
       data: { drivePath: job.drivePath },
     });
@@ -45,21 +42,14 @@ const runImport = async (job: ImportJobState): Promise<void> => {
     job.total = countTreeItems(contents.crateTree);
     job.phase = 'importing';
 
-    await processCrateTree(
-      contents.crateTree,
-      job.drivePath,
-      null,
-      job.stats,
-      dataDir,
-      {
-        setCurrentItem: (label) => {
-          job.currentItem = label;
-        },
-        tickProcessed: () => {
-          job.processed += 1;
-        },
+    await processCrateTree(contents.crateTree, job.drivePath, null, job.stats, {
+      setCurrentItem: (label) => {
+        job.currentItem = label;
       },
-    );
+      tickProcessed: () => {
+        job.processed += 1;
+      },
+    });
 
     job.phase = 'done';
     job.finishedAt = Date.now();

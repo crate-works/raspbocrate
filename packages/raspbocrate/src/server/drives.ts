@@ -2,8 +2,10 @@ import { execFile } from 'node:child_process';
 import { access, constants, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { mediaDir } from '@raspbocrate/search';
 import { createServerFn } from '@tanstack/react-start';
 import type { Drive, LsblkDevice, LsblkOutput } from '#/types/usb.ts';
+import { isBelowMediaDir } from './media';
 
 const execFileAsync = promisify(execFile);
 
@@ -43,7 +45,9 @@ const getUsbDrives = async (): Promise<Drive[]> => {
     ]);
 
     const lsblkOutput: LsblkOutput = JSON.parse(stdout);
-    const usbPartitions = extractUsbPartitions(lsblkOutput.blockdevices);
+    const usbPartitions = extractUsbPartitions(lsblkOutput.blockdevices).filter(
+      (partition) => isBelowMediaDir(partition.mountpoint),
+    );
 
     const drives: Drive[] = await Promise.all(
       usbPartitions.map(async (partition) => {
@@ -71,8 +75,6 @@ const getUsbDrives = async (): Promise<Drive[]> => {
 };
 
 const getMediaDirectoryDrives = async (): Promise<Drive[]> => {
-  const mediaDir = process.env.MEDIA_DIR || '/media';
-
   try {
     const entries = await readdir(mediaDir, { withFileTypes: true });
     const directories = entries.filter((entry) => entry.isDirectory());

@@ -43,20 +43,6 @@
       }
     ],
     "search": {
-      "sorting": [
-        {
-          "value": "relevance",
-          "label": "Relevance"
-        },
-        {
-          "value": "id",
-          "label": "Date"
-        }
-      ],
-      "default": {
-        "sorting": "relevance",
-        "ordering": "desc"
-      },
       "searchDetails": [
         {
           "field": "language",
@@ -236,7 +222,7 @@
       },
       {
         "display": "Language",
-        "name": "languages",
+        "name": "inLanguage",
         "help": "The language(s) of the content in this resource."
       },
       {
@@ -246,22 +232,15 @@
       },
       {
         "display": "File Format",
-        "name": "encodingFormat",
+        "name": "mediaType",
         "help": "The media type of the resource."
       },
       {
         "display": "Entity Type",
-        "name": "entity_type",
+        "name": "entityType",
         "help": "The entity type of the resource."
       }
     ],
-    "searchFields": {
-      "name": "Name",
-      "description": "Description",
-      "languages": "Language",
-      "countries": "Country",
-      "text": "Text"
-    },
     "features": {
       "disableMaps": true
     },

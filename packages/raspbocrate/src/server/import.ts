@@ -1,18 +1,14 @@
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { type Prisma, prisma } from '#/db.ts';
+import type { EntityDocument } from '@raspbocrate/search';
+import { type Prisma, prisma, search } from '#/db.ts';
 import type {
   CrateEntity,
   CrateTreeNode,
   MediaFile,
   RoCrateInfo,
 } from '#/types/rocrate.ts';
-import {
-  type EntityDocument,
-  ensureIndex,
-  indexEntityDocument,
-  refreshIndex,
-} from './indexing';
+import { storagePath } from './media';
 import { isRoCrateMetadataFile } from './rocrate';
 
 const findType = (type: string | string[]): string => {
@@ -35,20 +31,14 @@ const findType = (type: string | string[]): string => {
 
 type GraphEntry = Record<string, unknown>;
 
-const filterAndCopyCrate = async (
+const checkCrateFiles = async (
   driveCratePath: string,
-  localCratePath: string,
   metadataFilename: string,
   stats: ImportStats,
 ): Promise<void> => {
   const srcFile = path.join(driveCratePath, metadataFilename);
   const content = await readFile(srcFile, 'utf-8');
-  const data = JSON.parse(content) as { '@graph': GraphEntry[] } & Record<
-    string,
-    unknown
-  >;
-
-  const graph: GraphEntry[] = data['@graph'];
+  const graph = (JSON.parse(content) as { '@graph': GraphEntry[] })['@graph'];
 
   // Build lookup map
   const graphMap = new Map<string, GraphEntry>();
@@ -93,8 +83,7 @@ const filterAndCopyCrate = async (
     });
   });
 
-  // Check which hasPart items exist on disk — remove those that don't
-  const removedIds = new Set<string>();
+  let missing = 0;
 
   const existPromises = [...hasPartIds].map(async (id) => {
     const entry = graphMap.get(id) as {
@@ -107,20 +96,20 @@ const filterAndCopyCrate = async (
     const filePath =
       entry.filename || entry.name || entry['@id'].split('/').pop();
     if (!filePath) {
-      removedIds.add(id);
+      missing++;
       return;
     }
 
     try {
       await stat(path.join(driveCratePath, filePath));
     } catch {
-      removedIds.add(id);
+      missing++;
     }
   });
 
   await Promise.all(existPromises);
 
-  stats.filesSkipped += removedIds.size;
+  stats.filesSkipped += missing;
 
   // Check for files on disk not referenced by any hasPart
   try {
@@ -144,43 +133,6 @@ const filterAndCopyCrate = async (
       `Failed to read crate directory ${driveCratePath}: ${message}`,
     );
   }
-
-  // Filter hasPart arrays to remove missing references
-  graph.forEach((entry) => {
-    const hasPart = entry.hasPart;
-    if (!hasPart) return;
-
-    const parts: unknown[] = Array.isArray(hasPart) ? hasPart : [hasPart];
-    const filtered = parts.filter((part) => {
-      if (!part || typeof part !== 'object') return true;
-
-      const partRef = part as { '@id'?: string };
-
-      return !partRef['@id'] || !removedIds.has(partRef['@id']);
-    });
-
-    if (filtered.length === 0) {
-      delete entry.hasPart;
-    } else if (filtered.length === 1) {
-      entry.hasPart = filtered[0];
-    } else {
-      entry.hasPart = filtered;
-    }
-  });
-
-  // Remove entries from @graph
-  data['@graph'] = graph.filter((entry) => {
-    const id = entry['@id'] as string;
-
-    return !id || !removedIds.has(id);
-  });
-
-  // Write filtered metadata to local path
-  await mkdir(localCratePath, { recursive: true });
-  await writeFile(
-    path.join(localCratePath, metadataFilename),
-    JSON.stringify(data, null, 2),
-  );
 };
 
 export type ImportStats = {
@@ -206,9 +158,79 @@ type ImportProgress = {
   tickProcessed?: () => void;
 };
 
+const SEARCH_DATE =
+  /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?)?)?$/;
+
+const searchDate = (value: string | null | undefined): string | undefined => {
+  const match = value ? SEARCH_DATE.exec(value) : null;
+  if (!match) {
+    return undefined;
+  }
+
+  const [year, month = 1, day = 1, hour = 0, minute = 0, second = 0] = match
+    .slice(1, 7)
+    .filter((part) => part !== undefined)
+    .map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second);
+  const roundTrip = [
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+  ];
+
+  return roundTrip.join() === [year, month, day, hour, minute, second].join()
+    ? match[0]
+    : undefined;
+};
+
+type Change = 'created' | 'updated';
+
+const upsertEntity = async (
+  tx: Prisma.TransactionClient,
+  data: Prisma.EntityCreateInput,
+): Promise<Change> => {
+  const existing = await tx.entity.findUnique({
+    where: { id: data.id },
+    select: { id: true },
+  });
+
+  if (existing) {
+    await tx.entity.update({ where: { id: data.id }, data });
+
+    return 'updated';
+  }
+
+  await tx.entity.create({ data });
+
+  return 'created';
+};
+
+type SearchExtras = Omit<
+  EntityDocument,
+  'id' | 'name' | 'description' | 'entityType' | 'memberOf' | 'rootCollection'
+>;
+
+const searchDocument = (
+  entity: Prisma.EntityCreateInput,
+  extras: SearchExtras,
+): EntityDocument => ({
+  id: entity.id,
+  name: entity.name,
+  description: entity.description,
+  entityType: entity.entityType,
+  ...(entity.memberOf && { memberOf: entity.memberOf }),
+  ...(entity.rootCollection && { rootCollection: entity.rootCollection }),
+  ...extras,
+});
+
 const processEntity = async (
   entity: CrateEntity,
-  cratePath: string,
+  metadataPath: string,
   rootCollectionId: string,
   parentId: string | null,
   stats: ImportStats,
@@ -218,10 +240,6 @@ const processEntity = async (
   const entityId = entity.id;
 
   try {
-    const existing = await prisma.entity.findFirst({
-      where: { id: entityId },
-    });
-
     const entityData: Prisma.EntityCreateInput = {
       id: entityId,
       name: entity.name,
@@ -232,80 +250,61 @@ const processEntity = async (
       metadataLicenseId: 'foo',
       contentLicenseId: 'bar',
       meta: {
-        cratePath: cratePath,
+        storagePath: metadataPath,
       },
     };
 
-    if (existing) {
-      await prisma.entity.update({
-        where: { id: existing.id },
-        data: entityData,
-      });
-      stats.entitiesUpdated++;
-    } else {
-      await prisma.entity.create({
-        data: entityData,
-      });
-      stats.entitiesCreated++;
-    }
+    const encodingFormats = [
+      ...new Set(
+        entity.mediaFiles
+          .map((f) => f.encodingFormat)
+          .filter((f): f is string => !!f),
+      ),
+    ];
 
-    // Process media files
-    for (const file of entity.mediaFiles) {
-      await processFile(file, rootCollectionId, entityId, stats, progress);
-    }
+    const indexData = entity.indexData;
+    const originatedOn = searchDate(indexData?.originatedOn);
+    const doc = searchDocument(entityData, {
+      collector_name: indexData?.collectorName ?? [],
+      countries: indexData?.countries ?? [],
+      ...(originatedOn && { originatedOn }),
+      ...(indexData?.accessConditionName && {
+        access_condition_name: indexData.accessConditionName,
+      }),
+      inLanguage: indexData?.languages ?? [],
+      communicationMode: indexData?.communicationMode ?? [],
+      type: indexData?.type ?? [],
+      mediaType: encodingFormats,
+    });
 
-    // Index entity into OpenSearch
-    try {
-      const encodingFormats = [
-        ...new Set(
-          entity.mediaFiles
-            .map((f) => f.encodingFormat)
-            .filter((f): f is string => !!f),
-        ),
-      ];
+    const change = await prisma.$transaction(async (tx) => {
+      const result = await upsertEntity(tx, entityData);
+      await search.index([doc], { tx });
 
-      const indexData = entity.indexData;
-      const doc: EntityDocument = {
-        id: entityId,
-        name: entity.name,
-        description: entity.description || '',
-        entityType: entityData.entityType,
-        memberOf: parentId,
-        rootCollection: rootCollectionId,
-        collector_name: indexData?.collectorName ?? [],
-        countries: indexData?.countries ?? [],
-        originatedOn: indexData?.originatedOn ?? null,
-        access_condition_name: indexData?.accessConditionName ?? null,
-        inLanguage: indexData?.languages ?? [],
-        communicationMode: indexData?.communicationMode ?? [],
-        type: indexData?.type ?? [],
-        mediaType: encodingFormats,
-      };
-
-      await indexEntityDocument(doc);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unknown error occurred';
-      stats.errors.push(`Index entity ${entityId}: ${message}`);
-    }
-
-    // Process child entities
-    for (const child of entity.children) {
-      await processEntity(
-        child,
-        cratePath,
-        rootCollectionId,
-        entityId,
-        stats,
-        progress,
-      );
-    }
+      return result;
+    });
+    stats[change === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Unknown error occurred';
     stats.errors.push(`Entity ${entityId}: ${message}`);
   } finally {
     progress?.tickProcessed?.();
+  }
+
+  for (const file of entity.mediaFiles) {
+    await processFile(file, rootCollectionId, entityId, stats, progress);
+  }
+
+  for (const child of entity.children) {
+    await processEntity(
+      child,
+      metadataPath,
+      rootCollectionId,
+      entityId,
+      stats,
+      progress,
+    );
   }
 };
 
@@ -349,7 +348,7 @@ const processFile = async (
           contentSize: Number(fileSize),
           encodingFormat: mediaType,
           name: file.name,
-          filename: file.path,
+          filename: path.basename(file.path),
           parentId: parentEntityId,
         },
         {
@@ -375,75 +374,41 @@ const processFile = async (
       },
     };
 
-    const existingEntity = await prisma.entity.findFirst({
-      where: { id: file.id },
-    });
-
-    if (existingEntity) {
-      await prisma.entity.update({
-        where: { id: existingEntity.id },
-        data: entityData,
-      });
-      stats.entitiesUpdated++;
-    } else {
-      await prisma.entity.create({
-        data: entityData,
-      });
-      stats.entitiesCreated++;
-    }
-
     const fileData: Prisma.FileCreateInput = {
       entity: { connect: { id: file.id } },
       filename: file.name,
-      mediaType: file.encodingFormat || 'application/octet-stream',
+      mediaType,
       size: BigInt(fileSize),
       meta: {
-        filePath: file.path,
+        storagePath: storagePath(file.path),
       },
     };
 
-    const existingFile = await prisma.file.findUnique({
-      where: { id: file.id },
+    const doc = searchDocument(entityData, {
+      type: ['File'],
+      mediaType: [mediaType],
     });
 
-    if (existingFile) {
-      await prisma.file.update({
+    const [entityChange, fileChange] = await prisma.$transaction(async (tx) => {
+      const entityResult = await upsertEntity(tx, entityData);
+
+      const existingFile = await tx.file.findUnique({
         where: { id: file.id },
-        data: fileData,
+        select: { id: true },
       });
-      stats.filesUpdated++;
-    } else {
-      await prisma.file.create({
-        data: fileData,
-      });
-      stats.filesCreated++;
-    }
+      if (existingFile) {
+        await tx.file.update({ where: { id: file.id }, data: fileData });
+      } else {
+        await tx.file.create({ data: fileData });
+      }
 
-    // Index file entity into OpenSearch
-    try {
-      const doc: EntityDocument = {
-        id: file.id,
-        name: file.name,
-        description: '',
-        entityType: 'http://schema.org/MediaObject',
-        memberOf: parentEntityId,
-        rootCollection: rootCollectionId,
-        collector_name: [],
-        countries: [],
-        originatedOn: null,
-        access_condition_name: null,
-        inLanguage: [],
-        communicationMode: [],
-        type: ['File'],
-        mediaType: mediaType ? [mediaType] : [],
-      };
+      await search.index([doc], { tx });
 
-      await indexEntityDocument(doc);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unknown error occurred';
-      stats.errors.push(`Index file ${file.id}: ${message}`);
-    }
+      return [entityResult, existingFile ? 'updated' : 'created'] as const;
+    });
+
+    stats[entityChange === 'created' ? 'entitiesCreated' : 'entitiesUpdated']++;
+    stats[fileChange === 'created' ? 'filesCreated' : 'filesUpdated']++;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Unknown error occurred';
@@ -458,7 +423,6 @@ const processCrate = async (
   basePath: string,
   parentId: string | null,
   stats: ImportStats,
-  dataDir: string,
   progress?: ImportProgress,
 ): Promise<void> => {
   progress?.setCurrentItem?.(
@@ -466,59 +430,30 @@ const processCrate = async (
   );
 
   const driveCratePath = path.join(basePath, crate.path);
-  const localCratePath = path.join(dataDir, crate.path);
 
-  await filterAndCopyCrate(
-    driveCratePath,
-    localCratePath,
-    crate.metadataFilename,
-    stats,
-  );
+  let metadataPath: string;
+  try {
+    metadataPath = storagePath(
+      path.join(driveCratePath, crate.metadataFilename),
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Unknown error occurred';
+    stats.errors.push(`Crate ${crate.rootEntity.id}: ${message}`);
 
-  const rootCollectionId = crate.rootEntity.id;
+    return;
+  }
+
+  await checkCrateFiles(driveCratePath, crate.metadataFilename, stats);
 
   await processEntity(
     crate.rootEntity,
-    localCratePath,
-    rootCollectionId,
+    metadataPath,
+    crate.rootEntity.id,
     parentId,
     stats,
     progress,
   );
-};
-
-const processCrateTreeInner = async (
-  nodes: CrateTreeNode[],
-  basePath: string,
-  parentId: string | null,
-  stats: ImportStats,
-  dataDir: string,
-  progress?: ImportProgress,
-): Promise<void> => {
-  for (const node of nodes) {
-    await processCrate(
-      node.crate,
-      basePath,
-      parentId,
-      stats,
-      dataDir,
-      progress,
-    );
-
-    const childrenParentId = node.crate.rootEntity.id;
-
-    // Process nested crates
-    if (node.children.length > 0) {
-      await processCrateTreeInner(
-        node.children,
-        basePath,
-        childrenParentId,
-        stats,
-        dataDir,
-        progress,
-      );
-    }
-  }
 };
 
 export const processCrateTree = async (
@@ -526,32 +461,20 @@ export const processCrateTree = async (
   basePath: string,
   parentId: string | null,
   stats: ImportStats,
-  dataDir: string,
   progress?: ImportProgress,
 ): Promise<void> => {
-  try {
-    await ensureIndex();
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
-    stats.errors.push(`OpenSearch index setup: ${message}`);
-  }
+  for (const node of nodes) {
+    await processCrate(node.crate, basePath, parentId, stats, progress);
 
-  await processCrateTreeInner(
-    nodes,
-    basePath,
-    parentId,
-    stats,
-    dataDir,
-    progress,
-  );
-
-  try {
-    await refreshIndex();
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Unknown error occurred';
-    stats.errors.push(`OpenSearch index refresh: ${message}`);
+    if (node.children.length > 0) {
+      await processCrateTree(
+        node.children,
+        basePath,
+        node.crate.rootEntity.id,
+        stats,
+        progress,
+      );
+    }
   }
 };
 

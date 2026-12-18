@@ -1,31 +1,28 @@
 services:
-  mysql:
-    image: mysql:8
+  postgres:
+    image: postgres:18
+    command: >-
+      postgres -c shared_buffers=32MB -c work_mem=4MB -c maintenance_work_mem=32MB
+      -c effective_cache_size=128MB -c max_connections=20 -c synchronous_commit=off
     environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: raspbocapi
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: raspbocapi
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  opensearch:
-    image: opensearchproject/opensearch:3
-    build:
-      context: packages/opensearch
-      dockerfile: Dockerfile
-    ports:
-      - "127.0.0.1:9200:9200"
-    volumes:
-      - opensearch_data:/usr/share/opensearch/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test:
-        ["CMD-SHELL", "curl -s http://localhost:9200 | grep -q cluster_name"]
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "localhost",
+          "-U",
+          "postgres",
+          "-d",
+          "raspbocapi",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -37,7 +34,10 @@ services:
     volumes:
       - ./docker/oni-ui.json:/configuration.json
       - ./docker/logo.png:/usr/share/nginx/html/logo.png
+      - ./docker/oni-api-upstream.conf:/etc/nginx/conf.d/raspbocapi.conf
+      - ./docker/oni-api.conf:/etc/nginx/oni.d/api.conf
+    extra_hosts:
+      - host.docker.internal:host-gateway
 
 volumes:
-  mysql_data:
-  opensearch_data:
+  postgres_data:

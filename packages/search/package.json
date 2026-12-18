@@ -1,0 +1,17 @@
+{
+  "name": "@raspbocrate/search",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "lint:types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "arocapi": "^5.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

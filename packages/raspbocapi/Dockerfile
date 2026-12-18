@@ -20,6 +20,7 @@ WORKDIR /app
 # Copy package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/raspbocapi/package.json ./packages/raspbocapi/
+COPY packages/search/package.json ./packages/search/
 
 # Install all dependencies (including dev for build)
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
@@ -50,7 +51,7 @@ COPY packages/raspbocapi/prisma.config.ts ./
 RUN apt-get update -y && apt-get install -y openssl
 
 # Just needs a valid DATABASE_URL, the database doesn't have to exist at this point
-ENV DATABASE_URL="mysql://mysql:3306"
+ENV DATABASE_URL="postgresql://localhost:5432"
 RUN pnpm exec prisma generate
 
 ################
@@ -68,6 +69,9 @@ USER app
 WORKDIR /app
 RUN mkdir -p /app/packages/raspbocapi
 COPY --from=deps /app/node_modules ./node_modules
+
+COPY --from=deps /app/packages/search ./packages/search
+COPY packages/search ./packages/search
 
 WORKDIR /app/packages/raspbocapi
 COPY --from=builder /app/packages/raspbocapi ./

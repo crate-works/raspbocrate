@@ -43,20 +43,6 @@
       }
     ],
     "search": {
-      "sorting": [
-        {
-          "value": "relevance",
-          "label": "Relevance"
-        },
-        {
-          "value": "id",
-          "label": "Date"
-        }
-      ],
-      "default": {
-        "sorting": "relevance",
-        "ordering": "desc"
-      },
       "searchDetails": [
         {
           "field": "language",
@@ -253,13 +239,6 @@
         "help": "The entity type of the resource."
       }
     ],
-    "searchFields": {
-      "name": "Name",
-      "description": "Description",
-      "inLanguage": "Language",
-      "countries": "Country",
-      "text": "Text"
-    },
     "features": {
       "disableMaps": true
     },
@@ -283,7 +262,7 @@
   },
   "api": {
     "rocrate": {
-      "endpoint": "http://localhost:4000"
+      "endpoint": "/api"
     }
   }
 }

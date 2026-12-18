@@ -15,6 +15,7 @@
       ]
     },
     "packages/raspbocapi": {},
+    "packages/search": {},
     "website": {}
   }
 }

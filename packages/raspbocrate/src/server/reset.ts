@@ -1,6 +1,4 @@
 import { prisma } from '#/db.ts';
-import { opensearch } from '#/opensearch.ts';
-import { deleteIndex, INDEX_NAME } from './indexing';
 
 type DataStats = {
   entityCounts: { entityType: string; count: number }[];
@@ -20,7 +18,7 @@ export const getDataStats = async (): Promise<DataStats> => {
       _count: { mediaType: true },
       orderBy: { _count: { mediaType: 'desc' } },
     }),
-    getIndexCount(),
+    prisma.entitySearch.count(),
   ]);
 
   return {
@@ -36,24 +34,6 @@ export const getDataStats = async (): Promise<DataStats> => {
   };
 };
 
-const getIndexCount = async (): Promise<number> => {
-  try {
-    const { body: exists } = await opensearch.indices.exists({
-      index: INDEX_NAME,
-    });
-
-    if (!exists) {
-      return 0;
-    }
-
-    const { body } = await opensearch.count({ index: INDEX_NAME });
-
-    return body.count as number;
-  } catch {
-    return 0;
-  }
-};
-
 export type ResetResult = {
   success: boolean;
   filesDeleted: number;
@@ -65,7 +45,6 @@ export const resetAllData = async (): Promise<ResetResult> => {
   try {
     const { count: filesDeleted } = await prisma.file.deleteMany();
     const { count: entitiesDeleted } = await prisma.entity.deleteMany();
-    await deleteIndex();
 
     return {
       success: true,
