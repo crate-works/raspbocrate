@@ -81,28 +81,21 @@ import Layout from '../layouts/Layout.astro';
           <li>Responsive design for various screen sizes</li>
         </ul>
 
-        <h3>OpenSearch</h3>
+        <h3>Postgres</h3>
         <p>
-          OpenSearch (a fork of Elasticsearch) provides the search functionality for
-          the system. It:
+          A single Postgres 18 database holds both the catalogue index and its search.
+          It stores:
         </p>
         <ul>
-          <li>Indexes RO-Crate metadata for fast retrieval</li>
-          <li>Supports full-text search with relevance ranking</li>
-          <li>Enables faceted navigation and filtering</li>
-          <li>Handles aggregations for statistics and visualisations</li>
+          <li>Every collection, item and file imported from a USB drive</li>
+          <li>Generated RO-Crate metadata for files that have no crate of their own</li>
+          <li>A search document for each entity, used for full-text search with relevance ranking</li>
+          <li>The fields behind faceted navigation, filtering and sorting</li>
         </ul>
-
-        <h3>MariaDB</h3>
         <p>
-          MariaDB serves as the relational database for storing:
+          The database is only an index: the data itself stays on the USB drive, so it can
+          be rebuilt at any time by importing the drive again.
         </p>
-        <ul>
-          <li>System configuration</li>
-          <li>User preferences</li>
-          <li>Import history and status</li>
-          <li>Application state</li>
-        </ul>
 
         <h2>Data Flow</h2>
 
@@ -111,18 +104,16 @@ import Layout from '../layouts/Layout.astro';
           <li>User inserts a USB drive containing RO-Crate data</li>
           <li>The API server detects the USB drive and scans for RO-Crate metadata</li>
           <li>User selects collections to import via the admin interface</li>
-          <li>The API server copies data to local storage</li>
-          <li>RO-Crate metadata is parsed and indexed into OpenSearch</li>
-          <li>Import status is recorded in MariaDB</li>
-          <li>Collections become searchable in Oni UI</li>
+          <li>RO-Crate metadata is parsed, and each entity is written to Postgres with its search document</li>
+          <li>Collections become searchable in Oni UI, with files served straight from the drive</li>
         </ol>
 
         <h3>Search Request Flow</h3>
         <ol>
           <li>User enters a search query in Oni UI</li>
           <li>Oni UI sends the query to the API server</li>
-          <li>The API server constructs an OpenSearch query</li>
-          <li>OpenSearch returns matching documents</li>
+          <li>The API server turns it into a Postgres full-text query</li>
+          <li>Postgres returns matching entities and facet counts</li>
           <li>Results are formatted and returned to Oni UI</li>
           <li>Oni UI displays the search results with facets</li>
         </ol>
@@ -148,12 +139,13 @@ import Layout from '../layouts/Layout.astro';
         </p>
         <ul>
           <li>
-            <strong>Memory:</strong> OpenSearch is configured with reduced heap size
-            suitable for 4GB+ RAM systems
+            <strong>Memory:</strong> Postgres is tuned for low memory. In testing it used
+            about 25&nbsp;MB after importing a drive, where the separate database and
+            search engine it replaced used about 1.1&nbsp;GB
           </li>
           <li>
-            <strong>Storage:</strong> Data is stored on the SD card by default, but can
-            be configured to use external storage
+            <strong>Storage:</strong> Collections and their files stay on the USB drive;
+            only the Postgres index is stored on the SD card
           </li>
           <li>
             <strong>CPU:</strong> Multi-architecture images (amd64/arm64) ensure native

@@ -22,13 +22,8 @@ const components = [
     colour: 'bg-purple-100 border-purple-300 text-purple-800',
   },
   {
-    name: 'OpenSearch',
-    description: 'Search engine',
-    colour: 'bg-orange-100 border-orange-300 text-orange-800',
-  },
-  {
-    name: 'MariaDB',
-    description: 'Database',
+    name: 'Postgres',
+    description: 'Database and search',
     colour: 'bg-cyan-100 border-cyan-300 text-cyan-800',
   },
 ];
@@ -59,7 +54,7 @@ const components = [
           </span>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {components.map((component) => (
             <div class={`rounded-lg border-2 p-4 text-center ${component.colour}`}>
               <div class="font-semibold">{component.name}</div>
