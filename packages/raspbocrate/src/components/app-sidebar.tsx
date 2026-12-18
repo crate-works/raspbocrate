@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { Box, Container, HardDrive, LayoutDashboard } from 'lucide-react';
+import { Box, HardDrive, LayoutDashboard } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -68,22 +68,6 @@ export const AppSidebar = ({
                   <a href="/">
                     <LayoutDashboard />
                     <span>oni-ui</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Containers</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="All Containers">
-                  <a href="/admin/containers/">
-                    <Container />
-                    <span>All Containers</span>
                   </a>
                 </SidebarMenuButton>
               </SidebarMenuItem>

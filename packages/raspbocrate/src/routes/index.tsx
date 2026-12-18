@@ -2,7 +2,6 @@ import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn, useServerFn } from '@tanstack/react-start';
 import {
-  Container,
   Database,
   FileText,
   HardDrive,
@@ -121,12 +120,11 @@ const HomePage = () => {
           </li>
         </ul>
         <p>
-          Use the sidebar to navigate between importing data from USB drives,
-          managing services, and monitoring containers.
+          Use the sidebar to import data from USB drives or open the catalogue.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-lg border bg-card p-6">
           <div className="flex items-center gap-4">
             <div className="rounded-full bg-blue-500/10 p-3">
@@ -149,21 +147,7 @@ const HomePage = () => {
             <div>
               <h2 className="font-semibold">Services</h2>
               <p className="text-sm text-muted-foreground">
-                Manage oni-ui and arocapi services
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-lg border bg-card p-6">
-          <div className="flex items-center gap-4">
-            <div className="rounded-full bg-purple-500/10 p-3">
-              <Container className="h-6 w-6 text-purple-500" />
-            </div>
-            <div>
-              <h2 className="font-semibold">Containers</h2>
-              <p className="text-sm text-muted-foreground">
-                Monitor and control Docker containers
+                Browse the catalogue in oni-ui
               </p>
             </div>
           </div>

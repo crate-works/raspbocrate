@@ -89,7 +89,7 @@ Both packages use Prisma with the Postgres adapter. Each package reads its envir
 ## Notes
 
 - The raspbocrate dev server serves at `localhost:3000/admin/` (Vite `base: '/admin/'`)
-- The Pi image-builder docker-compose uses an nginx reverse proxy: `/` → ONI-UI, `/admin` → raspbocrate, `/admin/containers` → Dozzle
+- The Pi image-builder docker-compose uses an nginx reverse proxy: `/` → ONI-UI and `/admin` → raspbocrate
 
 ## How we work
 
