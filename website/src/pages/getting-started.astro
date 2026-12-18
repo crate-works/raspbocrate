@@ -38,6 +38,10 @@ import Layout from '../layouts/Layout.astro';
           <code>catalog</code> directory — this is how RaspboCrate recognises it as a data drive.
         </p>
         <p>
+          Format the drive as FAT, exFAT or NTFS. The Pi ignores drives in any other format,
+          including ext4. On Linux, use exFAT.
+        </p>
+        <p>
           Inside <code>catalog/</code>, each collection lives in its own folder containing an
           <code>ro-crate-metadata.json</code> (the collection-level crate). Each item belonging
           to that collection lives in a subfolder, with its own
@@ -198,6 +202,13 @@ import Layout from '../layouts/Layout.astro';
           <li>Check your router's admin page for connected devices</li>
           <li>Try using an IP scanner tool like <code>nmap</code> or Angry IP Scanner</li>
         </ul>
+
+        <h3>Importing: the drive doesn't show up</h3>
+        <p>
+          Check that the drive is formatted as FAT, exFAT or NTFS. The Pi doesn't mount drives
+          in any other format, such as ext4. Copy the data somewhere else, reformat the drive as
+          exFAT, then copy the data back.
+        </p>
 
         <h3>Importing: old collections still showing</h3>
         <p>

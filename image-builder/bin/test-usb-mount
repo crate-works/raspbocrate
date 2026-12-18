@@ -12,7 +12,7 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update >/dev/null
-apt-get -qq install -y e2fsprogs dosfstools exfatprogs >/dev/null
+apt-get -qq install -y e2fsprogs dosfstools exfatprogs ntfs-3g >/dev/null
 
 failures=0
 fail() {
@@ -29,17 +29,37 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for fs in ext4 vfat exfat; do
+make_drive() {
   image="/tmp/$fs.img"
   truncate -s 64M "$image"
-  "mkfs.$fs" "$image" >/dev/null
+  case "$fs" in
+  ntfs) mkntfs -F -Q "$image" >/dev/null 2>&1 ;;
+  *) "mkfs.$fs" "$image" >/dev/null 2>&1 ;;
+  esac
 
   loop=$(losetup -f --show "$image")
   device=$(basename "$loop")
 
-  mount "$loop" /tmp/write
-  echo hello >/tmp/write/hello.txt
-  umount /tmp/write
+  if ! mount -t "${fs/ntfs/ntfs3}" "$loop" /tmp/write; then
+    fail "the host kernel can't mount it to prepare the drive"
+    remove_drive
+    return 1
+  fi
+  if ! { echo hello >/tmp/write/hello.txt && umount /tmp/write; }; then
+    fail "couldn't write the test file"
+    umount -q /tmp/write 2>/dev/null || true
+    remove_drive
+    return 1
+  fi
+}
+
+remove_drive() {
+  losetup -d "$loop"
+  loop=""
+}
+
+for fs in vfat exfat ntfs; do
+  make_drive || continue
 
   if bash /usb-mount.sh mount "$device" >/dev/null; then
     mount_point=$(cat "/run/usb-mount-$device")
@@ -60,9 +80,24 @@ for fs in ext4 vfat exfat; do
     fail "did not mount"
   fi
 
-  losetup -d "$loop"
-  loop=""
+  remove_drive
 done
+
+fs=ext4
+make_drive || exit "$failures"
+
+if output=$(bash /usb-mount.sh mount "$device" 2>&1); then
+  fail "mounted, but should be refused"
+  bash /usb-mount.sh unmount "$device" >/dev/null
+elif [[ -e "/run/usb-mount-$device" ]] || [[ -n "$(ls -A /media 2>/dev/null)" ]]; then
+  fail "refused, but left a mount point or state file behind"
+elif [[ "$output" != *"$device"*"$fs"* ]]; then
+  fail "refused without naming the device and filesystem ($output)"
+else
+  echo "ok   $fs: refused ($output)"
+fi
+
+remove_drive
 
 exit "$failures"
 EOF
