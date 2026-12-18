@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { isMediaType } from '@raspbocrate/search';
 import { createServerFn } from '@tanstack/react-start';
 import { ROCrate } from 'ro-crate';
 import { z } from 'zod';
@@ -84,19 +85,6 @@ const getEntityName = (entity: {
 //   return identifier || entity['@id'];
 // };
 //
-const isMediaType = (type: string | string[]): boolean => {
-  const mediaTypes = [
-    'MediaObject',
-    'AudioObject',
-    'VideoObject',
-    'ImageObject',
-    'File',
-  ];
-  const types = Array.isArray(type) ? type : [type];
-
-  return types.some((t) => mediaTypes.includes(t));
-};
-
 const isDataEntity = (entity: {
   '@type'?: string | string[];
   '@id': string;

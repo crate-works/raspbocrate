@@ -32,6 +32,7 @@ pnpm install              # Install all dependencies
 pnpm lint:biome           # Lint and format check entire project
 pnpm lint:types           # Type check both packages
 pnpm lint:knip            # Dead code and circular import check
+pnpm test                 # Run the tests
 docker compose up -d      # Start Postgres and ONI-UI services
 ```
 
@@ -72,7 +73,7 @@ pnpm docker:raspbocapi    # Build API image
 - Uses Biome for linting and formatting, including Markdown and YAML (single quotes in JS/TS, space indentation)
 - shadcn/ui components in `packages/raspbocrate/src/components/ui/` are excluded from linting
 - Generated files (`routeTree.gen.ts`, `CHANGELOG.md`) are excluded from linting
-- There are no tests yet; CI (`.github/workflows/lint.yml`) runs `lint:biome`, `lint:types` and `lint:knip`, and Lefthook runs them before each commit, with commitlint on the message
+- Tests use Node's built-in runner (`node --test`), so far only in raspbocapi. CI (`.github/workflows/lint.yml`) runs `lint:biome`, `lint:types`, `lint:knip` and `pnpm test`, and Lefthook runs the three lint checks before each commit, with commitlint on the message
 - The type check needs generated Prisma clients: run `pnpm db:generate` in each package first
 - Astro files have relaxed lint rules due to incomplete Biome support
 

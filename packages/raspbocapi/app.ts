@@ -11,6 +11,7 @@ import { DirectoryStorage } from 'arocapi/storage/directory';
 import { EntityMetaMetadata } from 'arocapi/storage/entity-meta';
 import Fastify from 'fastify';
 import { PrismaClient } from './generated/prisma/client.ts';
+import { onlyFilesOnTheDrive } from './metadata.ts';
 
 if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL environment variable is not set');
@@ -75,8 +76,19 @@ const entityTransformers: EntityTransformer[] = [
 const media = DirectoryStorage({ root: mediaDir });
 const generatedCrate = EntityMetaMetadata();
 
+const filesWithRows = async (ids: string[]) => {
+  const files = await prisma.file.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+
+  return new Set(files.map((file) => file.id));
+};
+
+const driveCrate = onlyFilesOnTheDrive(media.metadata, filesWithRows);
+
 const metadata: MetadataSource = async (entity, context) =>
-  (await media.metadata(entity, context)) ?? generatedCrate(entity, context);
+  (await driveCrate(entity, context)) ?? generatedCrate(entity, context);
 
 await fastify.register(arocapi, {
   prefix: '/api',

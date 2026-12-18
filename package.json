@@ -5,6 +5,7 @@
   "scripts": {
     "lint:biome": "biome check .",
     "lint:types": "pnpm -r --filter './packages/*' run lint:types",
+    "test": "pnpm -r --filter './packages/*' run test",
     "docker:raspbocrate": "docker build -f packages/raspbocrate/Dockerfile -t raspbocrate .",
     "docker:raspbocapi": "docker build -f packages/raspbocapi/Dockerfile -t raspbocapi .",
     "lint:knip": "DATABASE_URL=postgresql://placeholder knip && DATABASE_URL=postgresql://placeholder knip --include cycles"

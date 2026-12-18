@@ -43,7 +43,7 @@ COPY --from=deps /app/packages/raspbocapi/node_modules ./node_modules
 
 # Copy source files
 COPY packages/raspbocapi/package.json ./
-COPY packages/raspbocapi/app.ts ./
+COPY packages/raspbocapi/app.ts packages/raspbocapi/metadata.ts ./
 COPY packages/raspbocapi/prisma ./prisma
 COPY packages/raspbocapi/prisma.config.ts ./
 
