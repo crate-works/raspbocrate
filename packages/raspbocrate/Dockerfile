@@ -20,6 +20,7 @@ WORKDIR /app
 # Copy package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/raspbocrate/package.json ./packages/raspbocrate/
+COPY packages/search/package.json ./packages/search/
 
 # Install all dependencies (including dev for build)
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
@@ -35,6 +36,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Copy dependencies from deps stage
 COPY --from=deps /app/node_modules ./node_modules
+
+COPY --from=deps /app/packages/search ./packages/search
+COPY packages/search ./packages/search
 
 WORKDIR /app/packages/raspbocrate
 
@@ -53,7 +57,7 @@ COPY packages/raspbocrate/public ./public
 RUN apt-get update -y && apt-get install -y openssl
 
 # Just needs a valid DATABASE_URL, the database doesn't have to exist at this point
-ENV DATABASE_URL="mysql://localhost:3306"
+ENV DATABASE_URL="postgresql://localhost:5432"
 RUN pnpm exec prisma generate
 
 # Build the application

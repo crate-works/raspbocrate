@@ -197,7 +197,9 @@ const parseRoCrate = async (
   basePath: string,
 ): Promise<RoCrateInfo> => {
   const content = await readFile(filePath, 'utf-8');
-  const data = JSON.parse(content) as Record<string, unknown>;
+  const data = JSON.parse(content, (_key, value) =>
+    typeof value === 'string' ? value.replaceAll('\0', '') : value,
+  ) as Record<string, unknown>;
   const crate = new ROCrate(data, { array: false, link: true });
 
   const rootDataset = crate.rootDataset;

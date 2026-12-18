@@ -11,15 +11,13 @@
     "preview": "vite preview",
     "lint:types": "tsc --noEmit",
     "db:generate": "dotenv-cli -e .env.local -- prisma generate",
-    "db:push": "dotenv-cli -e .env.local -- prisma db push",
-    "db:migrate": "dotenv-cli -e .env.local -- prisma migrate dev",
-    "db:studio": "dotenv-cli -e .env.local -- prisma studio",
-    "db:seed": "dotenv-cli -e .env.local -- prisma db seed"
+    "db:seed": "dotenv-cli -e .env.local -- prisma db seed",
+    "db:studio": "dotenv-cli -e .env.local -- prisma studio"
   },
   "dependencies": {
-    "@opensearch-project/opensearch": "^3.10.0",
-    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@raspbocrate/search": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-devtools": "^0.10.15",
     "@tanstack/react-query": "^5.108.7",
@@ -28,7 +26,7 @@
     "@tanstack/react-router-devtools": "^1.167.5",
     "@tanstack/react-router-ssr-query": "^1.167.3",
     "@tanstack/react-start": "^1.170.1",
-    "arocapi": "^4.0.1",
+    "arocapi": "^5.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.10",

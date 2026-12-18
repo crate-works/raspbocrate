@@ -20,6 +20,7 @@ A Raspberry Pi-based system for managing RO-Crate catalogues in remote locations
 
 - `packages/raspbocrate/` - React admin interface
 - `packages/raspbocapi/` - Fastify RO-Crate API
+- `packages/search/` - search field declarations shared by both packages
 - `image-builder/` - Raspberry Pi image builder
 - `website/` - Documentation site
 
@@ -31,20 +32,28 @@ A Raspberry Pi-based system for managing RO-Crate catalogues in remote locations
    pnpm install
    ```
 
-2. Start development services:
+2. Start development services: Postgres 18, which holds both the catalogue index and its search, and Oni:
 
    ```bash
    docker compose up -d
    ```
 
-3. Run the admin interface:
+3. Set `DATABASE_URL=postgresql://postgres:password@localhost:5432/raspbocapi` in
+   `packages/raspbocapi/.env` and `packages/raspbocrate/.env`. To import drives from somewhere other than `/media`,
+   set the same `MEDIA_DIR` in both. Then create the database tables:
+
+   ```bash
+   pnpm -C packages/raspbocapi prisma migrate deploy
+   ```
+
+4. Run the admin interface:
 
    ```bash
    cd packages/raspbocrate
    pnpm dev
    ```
 
-4. Run the API:
+5. Run the API:
 
    ```bash
    cd packages/raspbocapi

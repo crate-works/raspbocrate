@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // Exclude files tagged with @lintignore from analysis
   "tags": ["-lintignore"],
+  "ignore": [".claude/**"],
   "workspaces": {
     ".": {
       // The semantic-release plugins load the preset from their own dependencies
@@ -15,6 +16,7 @@
       ]
     },
     "packages/raspbocapi": {},
+    "packages/search": {},
     "website": {}
   }
 }
