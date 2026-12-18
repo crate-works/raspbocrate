@@ -36,7 +36,7 @@ do_mount() {
 
   mkdir -p "${MOUNT_POINT}"
 
-  mount -o "ro,uid=1000,gid=1000" "${DEVICE_PATH}" "${MOUNT_POINT}"
+  mount -o ro,nosuid,nodev,noexec,nosymfollow "${DEVICE_PATH}" "${MOUNT_POINT}"
 
   # Record mount point for cleanup
   echo "${MOUNT_POINT}" >"${STATE_FILE}"
