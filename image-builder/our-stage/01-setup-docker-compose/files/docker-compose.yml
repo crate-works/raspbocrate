@@ -36,7 +36,7 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/raspbocapi
     volumes:
-      - /media:/media:rslave
+      - /media:/media:ro,rslave
 
   raspbocrate:
     image: ghcr.io/crate-works/raspbocrate
@@ -47,7 +47,7 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/raspbocapi
     volumes:
-      - /media:/media:rslave
+      - /media:/media:ro,rslave
 
   oni-ui:
     image: ghcr.io/crate-works/oni:6
@@ -55,18 +55,6 @@ services:
     volumes:
       - /opt/raspbocrate/oni-ui.json:/configuration.json
       - /opt/raspbocrate/logo.png:/usr/share/nginx/html/logo.png
-
-  dozzle:
-    image: amir20/dozzle:v11
-    restart: unless-stopped
-    volumes:
-      - /run/docker.sock:/var/run/docker.sock
-    environment:
-      - DOZZLE_ENABLE_ACTIONS=true
-      - DOZZLE_ENABLE_SHELL=true
-      - DOZZLE_BASE=/admin/containers
-      # Uncomment to enable authentication. See https://dozzle.dev/guide/authentication
-      # - DOZZLE_AUTH_PROVIDER=simple
 
   nginx:
     image: nginx:1-alpine
@@ -80,7 +68,6 @@ services:
       - oni-ui
       - raspbocrate
       - raspbocapi
-      - dozzle
 
 volumes:
   postgres_data:
