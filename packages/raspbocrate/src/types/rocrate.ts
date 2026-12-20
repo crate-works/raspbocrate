@@ -1,3 +1,5 @@
+import type { AnnotationLinks } from '#/server/annotations.ts';
+
 export type MediaFile = {
   id: string;
   atId: string;
@@ -5,6 +7,7 @@ export type MediaFile = {
   path: string;
   encodingFormat?: string;
   contentSize?: number;
+  annotations: AnnotationLinks;
 };
 
 export type IndexData = {

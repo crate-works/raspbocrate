@@ -4,6 +4,7 @@ import { isMediaType } from '@raspbocrate/search';
 import { createServerFn } from '@tanstack/react-start';
 import { ROCrate } from 'ro-crate';
 import { z } from 'zod';
+import { annotationLinks } from '#/server/annotations.ts';
 import { mediaFilePath } from '#/server/filePath.ts';
 import type {
   CrateEntity,
@@ -232,6 +233,8 @@ const parseRoCrate = async (
           name?: string;
           contentSize?: number;
           encodingFormat?: string;
+          hasAnnotation?: unknown;
+          annotationOf?: unknown;
         }) => {
           if (!part || typeof part !== 'object') return;
 
@@ -256,6 +259,7 @@ const parseRoCrate = async (
               path: filePath,
               encodingFormat: part.encodingFormat,
               contentSize: part.contentSize,
+              annotations: annotationLinks(part),
             });
           } else if (
             isDataEntity(part as { '@type'?: string | string[]; '@id': string })
