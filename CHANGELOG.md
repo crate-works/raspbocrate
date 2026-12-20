@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/crate-works/raspbocrate/compare/v2.0.0...v2.0.1) (2026-12-20)
+
+### Bug Fixes
+
+* keep links between media and transcripts when importing files ([0ddf8b5](https://github.com/crate-works/raspbocrate/commit/0ddf8b503118634e69a00fca384cc498ec0a7784))
+* **pi:** point people from the welcome pop-up to their usual browser ([1bf7276](https://github.com/crate-works/raspbocrate/commit/1bf7276388ce8ff4ae69bdce474e3b6a9e60f6af))
+
 ## [2.0.0](https://github.com/crate-works/raspbocrate/compare/v1.10.1...v2.0.0) (2026-12-18)
 
 ### ⚠ BREAKING CHANGES
