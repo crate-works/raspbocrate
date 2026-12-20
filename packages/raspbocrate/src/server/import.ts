@@ -237,6 +237,7 @@ const fileRow = async (
         name: file.name,
         filename: path.basename(file.path),
         parentId: parentEntityId,
+        ...file.annotations,
       },
       {
         '@id': 'ro-crate-metadata.json',
