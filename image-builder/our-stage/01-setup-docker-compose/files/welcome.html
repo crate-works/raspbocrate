@@ -49,6 +49,19 @@
         user-select: all;
         -webkit-user-select: all;
       }
+      .copy {
+        margin-left: 0.5rem;
+        padding: 0.25rem 0.75rem;
+        font-size: 1rem;
+        color: #dc2626;
+        background: #fff;
+        border: 2px solid #dc2626;
+        border-radius: 0.25rem;
+      }
+      .or {
+        margin: 0.5rem 0;
+        color: #6b7280;
+      }
     </style>
   </head>
   <body>
@@ -57,9 +70,37 @@
       <h1>Welcome to RaspboCrate</h1>
       <a class="button" href="http://192.168.4.1/">Browse the catalogue</a>
       <p>
-        For downloads and audio, open this address in your usual browser:
+        This window can't be resized or turned sideways. For full-screen video,
+        landscape, downloads and audio, close it and open this address in your
+        usual browser:
       </p>
-      <p><span class="address">http://192.168.4.1</span></p>
+      <p>
+        <span class="address">http://raspbocrate.local</span>
+        <button class="copy" type="button">Copy</button>
+      </p>
+      <p class="or">or, if that doesn't work:</p>
+      <p>
+        <span class="address">http://192.168.4.1</span>
+        <button class="copy" type="button">Copy</button>
+      </p>
     </main>
+    <script>
+      for (const button of document.querySelectorAll('.copy')) {
+        button.addEventListener('click', async () => {
+          const address = button.previousElementSibling;
+          try {
+            await navigator.clipboard.writeText(address.textContent);
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(address);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            document.execCommand('copy');
+          }
+          button.textContent = 'Copied';
+        });
+      }
+    </script>
   </body>
 </html>
